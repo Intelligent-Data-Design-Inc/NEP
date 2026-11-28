@@ -1,6 +1,6 @@
 # NEP Development Roadmap
 
-### V4.4.0 - Virtual Datasets and In-Memory I/O
+### V4.4.0 - Virtual Datasets and In-Memory I/O for nxCDF
 
 #### Sprint 1 - Virtual Dataset Definition
 - New API `nc_def_var_virtual` (or `nc_set_var_virtual`) mapping a variable's chunks onto source datasets in other HDF5/nxCDF files via `H5Pset_virtual` on the DCPL; support filename, source dataset path, and source/target hyperslab selection per mapping.
@@ -33,7 +33,7 @@
 - Works on `NC_NETCDF4_MODEL` files too (no on-disk format change); rejected in `NC_CLASSIC_MODEL` since classic mode forbids chunking.
 - Tests covering deflate/shuffle/missing-plugin chunks, verbatim chunk copy between files, and index errors; example comparing direct-chunk copy vs decompress/recompress; docs in `nxcdf.md`, `prd.md`, `prfaq.md`.
 
-### V4.3.0 - NXCDF Development
+### V4.3.0 - nxCDF Development
 
 #### Sprint 1 - Fix Issues 372 and 374
 - #372: find HDF5 without a version in new `cmake/NEPFindHDF5.cmake` (1.14.0 minimum enforced, nxCDF 2.1.1 check kept); link every target through FindHDF5's `hdf5::hdf5_hl`/`HDF5::HDF5` imported targets; CMake minimum 3.19.
