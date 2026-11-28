@@ -5,12 +5,14 @@
 The NetCDF Expansion Pack extends netcdf-c, allowing users to read other science data formats.
 
 **[📚 Full Documentation](https://intelligent-data-design-inc.github.io/NEP/)**
+
 **[📄 NEP Extended Abstract](docs/NEP_abstract.md)**
 
 NxCDF, included with NEP, is a backward-compatible, interoperable, drop-in replacement for netCDF-4, with additional advanced features and data types.
 
 **[nxCDF Documentation](docs/nxcdf.md)** 
-**[Fortran bindings](docs/nxcdf_fortran.md): 
+
+[Fortran bindings](docs/nxcdf_fortran.md): 
 
 # NetCDF Companion Book
 
@@ -26,7 +28,7 @@ NxCDF, included with NEP, is a backward-compatible, interoperable, drop-in repla
 
 For additional netCDF compression, see [nep-compress](https://github.com/captainkirk99/nep-compress).
 
-### Format Readers
+# Format Readers
 
 Read other formats with the netcdf-c library, as if they were netCDF files!
 
@@ -57,7 +59,7 @@ cmake -B build \
   -DNEP_ENABLE_MMCIF=ON
 ```
 
-### nxCDF
+# nxCDF
 
 nxCDF is NEP's clean-room, drop-in replacement backend for
 netCDF-4/HDF5, delivered as a UDF expansion pack (`-DNEP_ENABLE_NXCDF=ON`,
@@ -103,23 +105,13 @@ See [docs/nxcdf.md](docs/nxcdf.md) for the full backend reference
 and [docs/nxcdf_architecture.md](docs/nxcdf_architecture.md) for
 how it works internally.
 
-### Companion Book
+# Companion Book
 
 <a href="https://www.amazon.com/Earth-Observation-Practice-Mission-Mission/dp/B0HJRZ9F7L/">
   <img src="docs/images/EO_in_practice_cover.png" alt="Cover of Earth Observation in Practice" width="240">
 </a>
 
 The companion book, [*Earth Observation in Practice: A Mission-by-Mission Guide to Reading Satellite Data with NetCDF and Python*](https://www.amazon.com/Earth-Observation-Practice-Mission-Mission/dp/B0HJRZ9F7L/), provides additional background and worked examples. These external resources are informational and are not build-time, run-time, test-time, or packaging dependencies of NEP.
-
----
-
-## Compression
-
-LZ4/BZIP2 plugins, C/Fortran APIs, tests, and documentation moved to
-[nep-compress](https://github.com/captainkirk99/nep-compress). See its
-[compression guide](https://github.com/captainkirk99/nep-compress/blob/main/docs/compression.md)
-when upgrading an application that previously used NEP's `<nep.h>`,
-`libnep`, or Fortran `use nep`.
 
 ---
 
