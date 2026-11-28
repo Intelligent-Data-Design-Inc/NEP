@@ -2,44 +2,42 @@
 
 # NEP (NetCDF Expansion Pack)
 
+The NetCDF Expansion Pack extends netcdf-c, allowing users to read other science data formats.
+
 **[📚 Full Documentation](https://intelligent-data-design-inc.github.io/NEP/)**
+**[📄 NEP Extended Abstract](docs/NEP_abstract.md)**
 
-**[nxCDF Documentation](docs/nxcdf.md)**
+NxCDF, included with NEP, is a backward-compatible, interoperable, drop-in replacement for netCDF-4, with additional advanced features and data types.
 
-[nxCDF Fortran binding](docs/nxcdf_fortran.md): enable nxCDF and Fortran
-to install `nep_nxcdf.mod` / `libnepnxcdff` and use
-`NEP::nepnxcdff`. Requires NetCDF-Fortran >=4.6.2 with compatible compiler
-modules. Includes mode/type constants and scalar–rank-7 float16/bfloat16 bit-buffer
-I/O; reference wrappers and general enhanced-type value interfaces remain deferred.
+**[nxCDF Documentation](docs/nxcdf.md)** 
+**[Fortran bindings](docs/nxcdf_fortran.md): 
 
-**[📄 NEP Abstract](docs/NEP_abstract.md)**
+# NetCDF Companion Book
 
 <a href="https://www.amazon.com/NetCDF-Developers-Handbook-Authoritative-High-Performance/dp/B0H7Q49MPS/">
   <img src="docs/images/netcdf_developers_handbook_second_edition.png" alt="Cover of The NetCDF Developer's Handbook, Second Edition" width="240">
 </a>
 
-[*The NetCDF Developer's Handbook: The Authoritative Guide to Writing High-Performance Programs for Scientific Data Management, Second Edition*](https://www.amazon.com/NetCDF-Developers-Handbook-Authoritative-High-Performance/dp/B0H7Q49MPS/) provides practical guidance and complete examples for NetCDF programming in C and Fortran.
+[*The NetCDF Developer's Handbook: The Authoritative Guide to Writing High-Performance Programs for Scientific Data Management, Second Edition*](https://www.amazon.com/NetCDF-Developers-Handbook-Authoritative-High-Performance/dp/B0H7Q49MPS/) provides practical guidance and complete examples for NetCDF programming in C and Fortran. The NEP is also included in this book.
 
 ---
 
-## Summary
+# NetCDF Compression
 
-NEP extends NetCDF-C with scientific format readers, the nxCDF backend,
-and examples covering advanced NetCDF use. LZ4/BZIP2 compression lives in
-[nep-compress](https://github.com/captainkirk99/nep-compress).
+For additional netCDF compression, see [nep-compress](https://github.com/captainkirk99/nep-compress).
 
-### Multi-Format Readers
+### Format Readers
 
-Read other formats with the netcdf-c library, as if they were netCDF files.
+Read other formats with the netcdf-c library, as if they were netCDF files!
 
 | Format | Domain |
 |---|---|
 | **NASA CDF** | Space physics (IMAP, MMS, Van Allen) |
 | **FITS** | Astronomical images and tables (HST, JWST) |
 | **PDS4** | NASA/ESA planetary science (Mars, Moon, etc.) |
-| **GeoTIFF** | Geospatial rasters, CF-1.8 CRS metadata |
-| **GRIB2** | NWP model output (GFS, NAM, HRRR, wave) |
-| **DICOM** | Medical imaging (CT, MR, XA, US) |
+| **GeoTIFF** | Geospatial rasters |
+| **GRIB2** | NWP model output (GFS, NAM, HRRR, wave, etc.) |
+| **DICOM** | Medical imaging: computed tomography (CT), magnetic resonance (MR), X-ray angiography (XA), ultrasound (US) |
 | **Legacy PDB / mmCIF** | Protein/macromolecular structures (RCSB) |
 
 All readers use the standard NetCDF UDF system. Once enabled, **existing C and Fortran programs require no code modification** — an existing Fortran program that calls `nf90_open()` and `nf90_get_var()` can read a FITS, CDF, GeoTIFF, GRIB2, or PDS4 file without changing code.
