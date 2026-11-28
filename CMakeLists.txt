@@ -38,7 +38,7 @@ option(NEP_BUILD_DOCUMENTATION "Build documentation with Doxygen" ON)
 option(BUILD_TESTING "Build tests" ON)
 
 # Examples option - disabled by default in CMake due to complex HDF5 linking (v1.5.1)
-option(NEP_BUILD_EXAMPLES "Build example programs" OFF)
+option(NEP_BUILD_EXAMPLES "Build example programs" ON)
 option(NEP_ENABLE_VIZ_EXAMPLES "Enable Python visualization examples" OFF)
 
 # Set compiler flags based on DEBUG option
@@ -159,22 +159,29 @@ option(NEP_ENABLE_DICOM "Enable DICOM reader support via libdicom" OFF)
 
 # Legacy PDB reader support (v3.3.0) - default ON now that the read-only
 # dispatch layer is implemented and tested.
-option(NEP_ENABLE_PDB "Enable legacy PDB reader support" ON)
+option(NEP_ENABLE_PDB "Enable legacy PDB reader support" OFF)
 
 # PDBx/mmCIF reader support (v3.4.0) - default OFF; enable with -DNEP_ENABLE_MMCIF=ON
 option(NEP_ENABLE_MMCIF "Enable PDBx/mmCIF reader support" OFF)
 
-# NEXTCDF-4 backend (v4.0.0) - default OFF while the backend is under development
-option(NEP_ENABLE_NEXTCDF4 "Enable the NEXTCDF-4 UDF backend" OFF)
+# nxCDF backend (v4.0.0) - default OFF while the backend is under development
+option(NEP_ENABLE_NXCDF "Enable the nxCDF UDF backend" OFF)
 
-# NEXTCDF-4 parallel I/O (v4.3.0 Sprint 1V1) - MPI-IO file access via
+# nxCDF parallel I/O (v4.3.0 Sprint 1V1) - MPI-IO file access via
 # nc_create_par/nc_open_par; requires MPI, parallel HDF5 and parallel NetCDF-C.
-option(NEP_ENABLE_NEXTCDF4_PARALLEL "Enable NEXTCDF-4 parallel I/O via MPI-IO" OFF)
-if(NEP_ENABLE_NEXTCDF4_PARALLEL AND NOT NEP_ENABLE_NEXTCDF4)
-    message(FATAL_ERROR "NEP_ENABLE_NEXTCDF4_PARALLEL requires NEP_ENABLE_NEXTCDF4=ON")
+option(NEP_ENABLE_NXCDF_PARALLEL "Enable nxCDF parallel I/O via MPI-IO" OFF)
+if(NEP_ENABLE_NXCDF_PARALLEL AND NOT NEP_ENABLE_NXCDF)
+    message(FATAL_ERROR "NEP_ENABLE_NXCDF_PARALLEL requires NEP_ENABLE_NXCDF=ON")
+endif()
+
+# nxCDF remote references (v4.3.0 Sprint 1V7) - resolve stored
+# (URL, object path) references through NetCDF DAP/NCZarr dispatch.
+option(NEP_ENABLE_REMOTE_REFS "Enable remote (URL) reference resolution via NetCDF DAP/NCZarr dispatch" OFF)
+if(NEP_ENABLE_REMOTE_REFS AND NOT NEP_ENABLE_NXCDF)
+    message(FATAL_ERROR "NEP_ENABLE_REMOTE_REFS requires NEP_ENABLE_NXCDF=ON")
 endif()
 if(DEFINED NEP_INTERNAL_CONVERT)
-    message(FATAL_ERROR "NEP_INTERNAL_CONVERT was removed in v4.3.0: internal conversion is now the permanent NEXTCDF-4 engine")
+    message(FATAL_ERROR "NEP_INTERNAL_CONVERT was removed in v4.3.0: internal conversion is now the permanent nxCDF engine")
 endif()
 
 # GRIB2 library detection (v1.7.0) - default OFF; enable with -DNEP_ENABLE_GRIB2=ON
@@ -187,7 +194,7 @@ option(NEP_ENABLE_PARALLEL_TESTS "Enable parallel I/O test programs" OFF)
 option(NEP_ENABLE_BENCHMARKS "Enable performance benchmark programs (slow, not for regular CI)" OFF)
 
 # Directory with exactly one HDF5 zstd (filter 32015) plugin; needed to read
-# test/data/netCDF-4/gdas_sfc_sample.nc in the NEXTCDF-4 bfloat16 example tests
+# test/data/netCDF-4/gdas_sfc_sample.nc in the nxCDF bfloat16 example tests
 set(NEP_ZSTD_PLUGIN_DIR "" CACHE PATH "Directory holding one HDF5 zstd (32015) plugin for the bfloat16 example tests")
 
 if(NOT DOCS_ONLY)
@@ -323,9 +330,9 @@ if(NOT DOCS_ONLY)
         message(STATUS "PDBx/mmCIF reader: enabled (no external library required)")
     endif()
 
-    if(NEP_ENABLE_NEXTCDF4)
+    if(NEP_ENABLE_NXCDF)
         if(NOT HDF5_VERSION OR HDF5_VERSION VERSION_LESS "2.1.1")
-            message(FATAL_ERROR "NEP_ENABLE_NEXTCDF4 requires HDF5 2.1.1 or newer (found ${HDF5_VERSION}); NEXTCDF-4 uses the HDF5 2.1 small floating-point and complex types")
+            message(FATAL_ERROR "NEP_ENABLE_NXCDF requires HDF5 2.1.1 or newer (found ${HDF5_VERSION}); nxCDF uses the HDF5 2.1 small floating-point and complex types")
         endif()
         include(CheckSymbolExists)
         set(_saved_cmake_required_includes "${CMAKE_REQUIRED_INCLUDES}")
@@ -334,10 +341,10 @@ if(NOT DOCS_ONLY)
         set(CMAKE_REQUIRED_INCLUDES "${_saved_cmake_required_includes}")
         unset(_saved_cmake_required_includes)
         if(NOT NETCDF_HAS_UDF9)
-            message(FATAL_ERROR "NEP_ENABLE_NEXTCDF4 requires NetCDF-C 4.10.1 or newer with NC_UDF9 support")
+            message(FATAL_ERROR "NEP_ENABLE_NXCDF requires NetCDF-C 4.10.1 or newer with NC_UDF9 support")
         endif()
 
-        # NEXTCDF-4 requires the 64-slot UDF scheme: the older 10-slot
+        # nxCDF requires the 64-slot UDF scheme: the older 10-slot
         # headers give UDF flags different values, and released
         # netcdf-c <= 4.10.1 aborts in NC_reclaim_data for any UDF slot
         # >= 2 (FILEINFOFLAGS covered only UDF0/UDF1). Both are fixed
@@ -349,25 +356,25 @@ if(NOT DOCS_ONLY)
         set(CMAKE_REQUIRED_INCLUDES "${NETCDF_INCLUDE_DIRS}")
         check_c_source_compiles("#include <netcdf.h>
 #if !defined(NC_UDF) || !defined(NC_MAX_UDF_FORMATS) || NC_MAX_UDF_FORMATS < 64
-#error NEXTCDF-4 requires the 64-slot UDF scheme
+#error nxCDF requires the 64-slot UDF scheme
 #endif
 int main(void){ return 0; }" NETCDF_UDF64)
         set(CMAKE_REQUIRED_INCLUDES "${_saved_cmake_required_includes}")
         unset(_saved_cmake_required_includes)
         if(NOT NETCDF_UDF64)
-            message(FATAL_ERROR "NEP_ENABLE_NEXTCDF4 requires NetCDF-C with the 64-slot UDF scheme (NetCDF-C >= 4.10.2; use netcdf-c main until it releases), but the headers at ${NETCDF_INCLUDE_DIRS} are the 10-slot scheme")
+            message(FATAL_ERROR "NEP_ENABLE_NXCDF requires NetCDF-C with the 64-slot UDF scheme (NetCDF-C >= 4.10.2; use netcdf-c main until it releases), but the headers at ${NETCDF_INCLUDE_DIRS} are the 10-slot scheme")
         endif()
-        set(HAVE_NEXTCDF4 TRUE)
-        message(STATUS "NEXTCDF-4 backend: enabled")
+        set(HAVE_NXCDF TRUE)
+        message(STATUS "nxCDF backend: enabled")
 
-        # NEXTCDF-4 parallel I/O (v4.3.0 Sprint 1V1): the backend
+        # nxCDF parallel I/O (v4.3.0 Sprint 1V1): the backend
         # consumes the MPI comm/info that nc_create_par/nc_open_par pass
         # in the dispatch parameters pointer, so it needs MPI headers
         # and a parallel HDF5 underneath a parallel NetCDF-C.
-        if(NEP_ENABLE_NEXTCDF4_PARALLEL)
+        if(NEP_ENABLE_NXCDF_PARALLEL)
             find_package(MPI REQUIRED C)
             if(NOT HDF5_PARALLEL)
-                message(FATAL_ERROR "NEP_ENABLE_NEXTCDF4_PARALLEL requires an MPI-enabled HDF5 (HDF5_IS_PARALLEL is not set for ${HDF5_VERSION})")
+                message(FATAL_ERROR "NEP_ENABLE_NXCDF_PARALLEL requires an MPI-enabled HDF5 (HDF5_IS_PARALLEL is not set for ${HDF5_VERSION})")
             endif()
             include(CheckSymbolExists)
             set(_saved_cmake_required_includes "${CMAKE_REQUIRED_INCLUDES}")
@@ -376,10 +383,32 @@ int main(void){ return 0; }" NETCDF_UDF64)
             set(CMAKE_REQUIRED_INCLUDES "${_saved_cmake_required_includes}")
             unset(_saved_cmake_required_includes)
             if(NOT HAVE_PARALLEL_NETCDF)
-                message(FATAL_ERROR "NEP_ENABLE_NEXTCDF4_PARALLEL requires NetCDF-C built with parallel support (NC_HAS_PARALLEL4 not found in ${NETCDF_INCLUDE_DIRS})")
+                message(FATAL_ERROR "NEP_ENABLE_NXCDF_PARALLEL requires NetCDF-C built with parallel support (NC_HAS_PARALLEL4 not found in ${NETCDF_INCLUDE_DIRS})")
             endif()
-            set(HAVE_NEXTCDF4_PARALLEL 1)
-            message(STATUS "NEXTCDF-4 parallel I/O: enabled")
+            set(HAVE_NXCDF_PARALLEL 1)
+            message(STATUS "nxCDF parallel I/O: enabled")
+        endif()
+
+        # nxCDF remote references (v4.3.0 Sprint 1V7): the remote
+        # open delegates to nc_open(), so the installed NetCDF-C must
+        # have at least one remote-capable dispatch — DAP2, DAP4, or
+        # NCZarr byte-range.
+        if(NEP_ENABLE_REMOTE_REFS)
+            include(CheckCSourceCompiles)
+            set(_saved_cmake_required_includes "${CMAKE_REQUIRED_INCLUDES}")
+            set(CMAKE_REQUIRED_INCLUDES "${NETCDF_INCLUDE_DIRS}")
+            check_c_source_compiles("#include <netcdf_meta.h>
+#if !NC_HAS_DAP2 && !NC_HAS_DAP4 && !NC_HAS_BYTERANGE
+#error NEP_ENABLE_REMOTE_REFS requires NetCDF-C with DAP or byte-range support
+#endif
+int main(void){ return 0; }" NETCDF_HAS_REMOTE_DISPATCH)
+            set(CMAKE_REQUIRED_INCLUDES "${_saved_cmake_required_includes}")
+            unset(_saved_cmake_required_includes)
+            if(NOT NETCDF_HAS_REMOTE_DISPATCH)
+                message(FATAL_ERROR "NEP_ENABLE_REMOTE_REFS requires NetCDF-C built with DAP2, DAP4 or byte-range (NCZarr remote) support")
+            endif()
+            set(HAVE_REMOTE_REFS 1)
+            message(STATUS "nxCDF remote references: enabled")
         endif()
     endif()
 
@@ -546,10 +575,10 @@ if(NOT DOCS_ONLY)
     else()
         set(NEP_HAS_MMCIF 0)
     endif()
-    if(HAVE_NEXTCDF4)
-        set(NEP_HAS_NEXTCDF4 1)
+    if(HAVE_NXCDF)
+        set(NEP_HAS_NXCDF 1)
     else()
-        set(NEP_HAS_NEXTCDF4 0)
+        set(NEP_HAS_NXCDF 0)
     endif()
     if(HAVE_NCZARR)
         set(NEP_HAS_NCZARR 1)
@@ -561,10 +590,15 @@ if(NOT DOCS_ONLY)
     else()
         set(NEP_HAS_PARALLEL 0)
     endif()
-    if(HAVE_NEXTCDF4_PARALLEL)
-        set(NEP_HAS_NEXTCDF4_PARALLEL 1)
+    if(HAVE_NXCDF_PARALLEL)
+        set(NEP_HAS_NXCDF_PARALLEL 1)
     else()
-        set(NEP_HAS_NEXTCDF4_PARALLEL 0)
+        set(NEP_HAS_NXCDF_PARALLEL 0)
+    endif()
+    if(HAVE_REMOTE_REFS)
+        set(NEP_HAS_REMOTE_REFS 1)
+    else()
+        set(NEP_HAS_REMOTE_REFS 0)
     endif()
     if(NEP_ENABLE_BENCHMARKS)
         set(NEP_HAS_BENCHMARKS 1)
@@ -649,7 +683,7 @@ if(NOT DOCS_ONLY)
 
     add_subdirectory (src)
 
-    if(HAVE_NEXTCDF4 AND NEP_ENABLE_FORTRAN)
+    if(HAVE_NXCDF AND NEP_ENABLE_FORTRAN)
         add_subdirectory(fsrc)
     endif()
 
@@ -676,7 +710,7 @@ if(NOT DOCS_ONLY)
     add_subdirectory (test)
 
     # .ncrc: assemble from fragments for enabled formats (issue #134)
-    if(HAVE_GEOTIFF OR HAVE_CDF OR HAVE_GRIB2 OR HAVE_FITS OR HAVE_PDS4 OR HAVE_DICOM OR HAVE_PDB OR HAVE_MMCIF OR HAVE_NEXTCDF4)
+    if(HAVE_GEOTIFF OR HAVE_CDF OR HAVE_GRIB2 OR HAVE_FITS OR HAVE_PDS4 OR HAVE_DICOM OR HAVE_PDB OR HAVE_MMCIF OR HAVE_NXCDF)
         set(NEP_NCRC_INSTALL_DIR "${CMAKE_INSTALL_DATADIR}"
             CACHE STRING "Directory where .ncrc is installed (relative to install prefix)")
 
@@ -706,8 +740,8 @@ if(NOT DOCS_ONLY)
         if(HAVE_MMCIF)
             list(APPEND NCRC_FRAGMENTS "${CMAKE_SOURCE_DIR}/.ncrc-mmcif.in")
         endif()
-        if(HAVE_NEXTCDF4)
-            list(APPEND NCRC_FRAGMENTS "${CMAKE_SOURCE_DIR}/.ncrc-nextcdf4.in")
+        if(HAVE_NXCDF)
+            list(APPEND NCRC_FRAGMENTS "${CMAKE_SOURCE_DIR}/.ncrc-nxcdf.in")
         endif()
 
         # Assemble a .ncrc for the build tree (tests point to the freshly built libraries)

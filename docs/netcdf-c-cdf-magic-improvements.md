@@ -259,7 +259,7 @@ use slot 2. The slot assignment in `include/nep.h` is:
 UDF0: GeoTIFF BigTIFF  (magic: "II+")
 UDF1: GeoTIFF standard TIFF  (magic: "II*")
 UDF2: GRIB2  (magic: "GRIB")  [default]
-      or CDF  (magic: 0xCDF30001)  [if built with --enable-cdf; mutually exclusive]
+      or CDF  (magic: 0nxCDF30001)  [if built with --enable-cdf; mutually exclusive]
 ```
 
 This keeps all active plugins within the working range (slots 0–2) and

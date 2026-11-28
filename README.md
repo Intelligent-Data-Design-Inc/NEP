@@ -4,11 +4,11 @@
 
 **[📚 Full Documentation](https://intelligent-data-design-inc.github.io/NEP/)**
 
-**[NEXTCDF-4 Documentation](docs/nextcdf4.md)**
+**[nxCDF Documentation](docs/nxcdf.md)**
 
-[NEXTCDF-4 Fortran binding](docs/nextcdf4_fortran.md): enable NEXTCDF-4 and Fortran
-to install `nep_nextcdf4.mod` / `libnepnextcdf4f` and use
-`NEP::nepnextcdf4f`. Requires NetCDF-Fortran >=4.6.2 with compatible compiler
+[nxCDF Fortran binding](docs/nxcdf_fortran.md): enable nxCDF and Fortran
+to install `nep_nxcdf.mod` / `libnepnxcdff` and use
+`NEP::nepnxcdff`. Requires NetCDF-Fortran >=4.6.2 with compatible compiler
 modules. Includes mode/type constants and scalar–rank-7 float16/bfloat16 bit-buffer
 I/O; reference wrappers and general enhanced-type value interfaces remain deferred.
 
@@ -24,7 +24,7 @@ I/O; reference wrappers and general enhanced-type value interfaces remain deferr
 
 ## Summary
 
-NEP extends NetCDF-C with scientific format readers, the NEXTCDF-4 backend,
+NEP extends NetCDF-C with scientific format readers, the nxCDF backend,
 and examples covering advanced NetCDF use. LZ4/BZIP2 compression lives in
 [nep-compress](https://github.com/captainkirk99/nep-compress).
 
@@ -59,30 +59,50 @@ cmake -B build \
   -DNEP_ENABLE_MMCIF=ON
 ```
 
-### NEXTCDF-4
+### nxCDF
 
-NEXTCDF-4 is NEP's clean-room, drop-in replacement backend for
-netCDF-4/HDF5, delivered as a UDF expansion pack (`-DNEP_ENABLE_NEXTCDF4=ON`,
-selected at run time with `NC_NEXTCDF4`). It is **experimental** in v4.3.0.
+nxCDF is NEP's clean-room, drop-in replacement backend for
+netCDF-4/HDF5, delivered as a UDF expansion pack (`-DNEP_ENABLE_NXCDF=ON`,
+selected at run time with `NC_NXCDF`). It is **experimental** in v4.3.0.
 
-- Full netCDF-4 data model: groups, unlimited dimensions, attributes,
-  user types (compound, enum, opaque, vlen), `NC_STRING`, filters
-  (`nc_def_var_filter` with deflate/fletcher32/szip/bzip2/zstd plugins),
-  chunking and quantize writes.
-- New atomic types: 16-bit floats (`NC_FLOAT16`, `NC_BFLOAT16`) with
-  NEP round-to-nearest-even conversion, FP8/FP6/FP4 storage types,
-  complex and bitfield types, and `NC_STD_REF` HDF5 reference tokens
-  with a `nc_ref_*`/`nc_deref_*` API.
-- Compatibility modes write files readable by upstream netCDF-c:
-  `NC_NETCDF4_MODEL` (Superblock v1) and `NC_CLASSIC_MODEL`.
+- Backward and forward compatible and interoperable with netCDF-4:
+  `NC_NETCDF4_MODEL` (Superblock v1) and `NC_CLASSIC_MODEL` modes
+  write files readable by upstream netCDF-c, and nxCDF reads ordinary
+  netCDF-4/HDF5 files.
+- 16-bit float types: `NC_FLOAT16` and `NC_BFLOAT16` with NEP
+  round-to-nearest-even conversion, plus FP8/FP6/FP4 storage types,
+  complex and bitfield types.
+- Single-writer/multiple-reader (SWMR): `NC_SWMR_WRITE`/`NC_SWMR_READ`
+  modes with `nc_start_swmr_write`, `nc_swmr_flush` and
+  `nc_swmr_refresh`.
+- Correct renaming of dimensions, variables, attributes, groups and
+  user types in all cases.
+- HDF5 reference type: `NC_STD_REF` tokens with the
+  `nc_ref_*`/`nc_deref_*` API, including references to objects in
+  other files.
+- Full support for all netCDF-4 features and data: groups, unlimited
+  dimensions, attributes, user types (compound, enum, opaque, vlen),
+  `NC_STRING`, filters (`nc_def_var_filter` with
+  deflate/fletcher32/szip/bzip2/zstd plugins), chunking and quantize
+  writes.
+- Remote access references (`-DNEP_ENABLE_REMOTE_REFS=ON`): a stored
+  `(URL, object path)` string convention resolved by
+  `nc_ref_open_remote`/`nc_ref_resolve` through `nc_open` — OPeNDAP
+  (DAP2/DAP4) and NCZarr `file://`/byte-range datasets become reachable
+  from `NC_STRING` variables/attributes in a nxCDF file (requires a
+  remote-capable NetCDF-C; read-only). See
+  [docs/refs.md](docs/refs.md).
+- Parallel I/O over MPI (`-DNEP_ENABLE_NXCDF_PARALLEL=ON`):
+  `nc_create_par`/`nc_open_par` and `nc_var_par_access` on
+  parallel-built HDF5 and NetCDF-C.
 - Built on the latest HDF5: Superblock v3 in native mode, requiring
   HDF5 2.1.1 and netcdf-c with the 64-slot UDF scheme.
-- An optional Fortran module `nep_nextcdf4` provides mode/type
+- An optional Fortran module `nep_nxcdf` provides mode/type
   constants and float16/bfloat16 I/O (see
-  [nextcdf4_fortran.md](docs/nextcdf4_fortran.md)).
+  [nxcdf_fortran.md](docs/nxcdf_fortran.md)).
 
-See [docs/nextcdf4.md](docs/nextcdf4.md) for the full backend reference
-and [docs/nextcdf4_architecture.md](docs/nextcdf4_architecture.md) for
+See [docs/nxcdf.md](docs/nxcdf.md) for the full backend reference
+and [docs/nxcdf_architecture.md](docs/nxcdf_architecture.md) for
 how it works internally.
 
 ### Companion Book
@@ -110,8 +130,8 @@ when upgrading an application that previously used NEP's `<nep.h>`,
 ### Build Requirements
 
 - **CMake >= 3.19**
-- **NetCDF-C >= 4.10.1** (required for UDF slots > 2, which NEP uses for FITS, CDF, and PDS4); NEXTCDF-4 additionally requires the 64-slot UDF scheme (netcdf-c >= 4.10.2 or current main)
-- **HDF5 >= 1.14.0** for the format readers; **HDF5 2.1.1** required by NEXTCDF-4
+- **NetCDF-C >= 4.10.1** (required for UDF slots > 2, which NEP uses for FITS, CDF, and PDS4); nxCDF additionally requires the 64-slot UDF scheme (netcdf-c >= 4.10.2 or current main)
+- **HDF5 >= 1.14.0** for the format readers; **HDF5 2.1.1** required by nxCDF
 - C compiler and, optionally, a Fortran 90+ compiler
 - Doxygen and Graphviz (only if building documentation)
 
@@ -168,14 +188,14 @@ NEP must use the same HDF5 as NetCDF-C. Configure stops if the
 `libhdf5.so` version that `libnetcdf.so` needs differs from the HDF5
 that CMake found; set `HDF5_ROOT` to NetCDF-C's HDF5 to fix it.
 
-Native serial NEXTCDF-4 writers can publish to live HDF5 SWMR readers with
+Native serial nxCDF writers can publish to live HDF5 SWMR readers with
 `NC_SWMR_WRITE` at create/open or `nc_start_swmr_write(ncid)`, then
-`nc_swmr_flush(ncid)` (also active-writer `nc_sync`). Link `libncnextcdf4`.
+`nc_swmr_flush(ncid)` (also active-writer `nc_sync`). Link `libncnxcdf`.
 Only fixed-size atomic variables are supported; schema/attributes freeze after
 activation. No compatibility modes or MPI-IO SWMR, atomic-timestep or power-loss
-durability guarantee. Readers open with `NC_NEXTCDF4|NC_SWMR_READ` and call
+durability guarantee. Readers open with `NC_NXCDF|NC_SWMR_READ` and call
 `nc_swmr_refresh(ncid)` to see published appends and grown dimensions. See
-[SWMR sessions](docs/nextcdf4.md#swmr-writer-and-reader-sessions).
+[SWMR sessions](docs/nxcdf.md#swmr-writer-and-reader-sessions).
 
 ### Configuration Options
 
@@ -190,14 +210,15 @@ durability guarantee. Readers open with `NC_NEXTCDF4|NC_SWMR_READ` and call
 | `-DNEP_ENABLE_CDF` | **OFF** | NASA CDF UDF handler (UDF4) |
 | `-DNEP_ENABLE_PDS4` | **OFF** | NASA/ESA PDS4 UDF handler (UDF5) |
 | `-DNEP_ENABLE_DICOM` | **OFF** | DICOM UDF handler (UDF6) |
-| `-DNEP_ENABLE_PDB` | ON | Legacy PDB UDF handler (UDF7) |
+| `-DNEP_ENABLE_PDB` | **OFF** | Legacy PDB UDF handler (UDF7) |
 | `-DNEP_ENABLE_MMCIF` | **OFF** | PDBx/mmCIF UDF handler (UDF8) |
-| `-DNEP_ENABLE_NEXTCDF4` | **OFF** | NEXTCDF-4 backend (UDF9) |
+| `-DNEP_ENABLE_NXCDF` | **OFF** | nxCDF backend (UDF9) |
 | `-DNEP_BUILD_EXAMPLES` | ON | Example programs |
 | `-DNEP_ENABLE_BENCHMARKS` | OFF | Performance benchmark examples |
-| `-DNEP_ZSTD_PLUGIN_DIR` | (empty) | Directory with one HDF5 zstd plugin; enables the NEXTCDF-4 bfloat16 example tests |
+| `-DNEP_ZSTD_PLUGIN_DIR` | (empty) | Directory with one HDF5 zstd plugin; enables the nxCDF bfloat16 example tests |
 | `-DNEP_ENABLE_PARALLEL_TESTS` | OFF | MPI parallel I/O tests |
-| `-DNEP_ENABLE_NEXTCDF4_PARALLEL` | OFF | NEXTCDF-4 MPI-IO file access (`nc_create_par`/`nc_open_par`); requires MPI, parallel HDF5, `NC_HAS_PARALLEL4` |
+| `-DNEP_ENABLE_NXCDF_PARALLEL` | OFF | nxCDF MPI-IO file access (`nc_create_par`/`nc_open_par`); requires MPI, parallel HDF5, `NC_HAS_PARALLEL4` |
+| `-DNEP_ENABLE_REMOTE_REFS` | OFF | nxCDF remote references (`nc_ref_open_remote`/`nc_ref_resolve`); requires `NEP_ENABLE_NXCDF` and NetCDF-C with DAP2, DAP4 or byte-range/NCZarr support |
 | `-DNEP_BUILD_DOCUMENTATION` | ON | Doxygen API docs |
 
 #### Compression
@@ -211,13 +232,13 @@ no longer build filters in NEP and produce a migration warning.
 `-DNEP_ENABLE_FORTRAN` (default ON): enables Fortran format-reader tests
 in `ftest/`. NEP no longer
 installs `nepf` or `nep.mod`. Requires NetCDF-Fortran and a Fortran compiler.
-When combined with `-DNEP_ENABLE_NEXTCDF4=ON` it also builds and installs
-the `nep_nextcdf4` module and `libnepnextcdf4f` (`NEP::nepnextcdf4f`),
+When combined with `-DNEP_ENABLE_NXCDF=ON` it also builds and installs
+the `nep_nxcdf` module and `libnepnxcdff` (`NEP::nepnxcdff`),
 which requires NetCDF-Fortran >= 4.6.2.
 
 #### Format Readers
 
-All format readers are independent — any combination can be enabled simultaneously. Legacy PDB defaults to **ON**; the rest default to **OFF**.
+All format readers are independent — any combination can be enabled simultaneously. All format readers default to **OFF**.
 
 | Format | CMake Option | UDF Slot | Dependencies |
 |--------|--------------|----------|--------------|
@@ -229,27 +250,27 @@ All format readers are independent — any combination can be enabled simultaneo
 | DICOM | `-DNEP_ENABLE_DICOM` | UDF6 | libdicom, libjpeg / libjpeg-turbo |
 | Legacy PDB | `-DNEP_ENABLE_PDB` | UDF7 | None (built-in fixed-column parser) |
 | PDBx/mmCIF | `-DNEP_ENABLE_MMCIF` | UDF8 | None (built-in CIF parser) |
-| NEXTCDF-4 | `-DNEP_ENABLE_NEXTCDF4` | UDF9 | HDF5 2.1.1, netcdf-c 64-slot UDF |
+| nxCDF | `-DNEP_ENABLE_NXCDF` | UDF9 | HDF5 2.1.1, netcdf-c 64-slot UDF |
 
 - NASA CDF library: https://spdf.gsfc.nasa.gov/pub/software/cdf/dist/latest/ (or `spack install cdf`)
 - CDF moved from UDF2 to UDF4 in v2.2.0; GRIB2 and CDF can now be enabled together.
 
 #### Examples and Benchmarks
 
-- **`-DNEP_BUILD_EXAMPLES`** (default OFF): builds all example programs and registers them as tests.
+- **`-DNEP_BUILD_EXAMPLES`** (default ON): builds all example programs and registers them as tests.
 - **`-DNEP_ENABLE_BENCHMARKS`** (default OFF): runs general NetCDF performance benchmarks in `examples/performance/`.
 - **`-DNEP_ENABLE_PARALLEL_TESTS`** (default OFF): builds the parallel test programs and runs tests via `mpiexec -n 4`. Requires MPI and NetCDF-C with `NC_HAS_PARALLEL4`.
 
-NEXTCDF-4 MPI-IO additionally requires `-DNEP_ENABLE_NEXTCDF4_PARALLEL=ON`,
+nxCDF MPI-IO additionally requires `-DNEP_ENABLE_NXCDF_PARALLEL=ON`,
 parallel HDF5 2.1.1+ and parallel NetCDF-C with 64-slot UDF support. Create
-with `NC_NEXTCDF4|NC_NETCDF4`, open with `NC_NEXTCDF4`, and use
+with `NC_NXCDF|NC_NETCDF4`, open with `NC_NXCDF`, and use
 `nc_var_par_access` for per-variable collective/independent selection.
 Unlimited growth and filtered writes require collective access (independent
 filtered reads are permitted). Parallel variable transfers support
 fixed-size types; strings, dynamic user types and references return
-`NC_ENOTBUILT`. Both Open MPI and MPICH stacks run the `nextcdf4_parallel`
+`NC_ENOTBUILT`. Both Open MPI and MPICH stacks run the `nxcdf_parallel`
 label in CI (upstream `nc_test4` ports, interchange and external-plugin
-tests). See [Parallel I/O](docs/nextcdf4.md#parallel-io)
+tests). See [Parallel I/O](docs/nxcdf.md#parallel-io)
 for empty-rank participation and reopen rules.
 
 #### Documentation
@@ -291,7 +312,8 @@ legacy PDB support is enabled by default. Compression requires nep-compress.
 | `pds4` | OFF | PDS4 reader — planetary science (requires libxml2) |
 | `pdb` | ON | Legacy PDB reader — protein structures (no external library required) |
 | `mmcif` | OFF | PDBx/mmCIF reader — macromolecular structures (no external library required) |
-| `nextcdf4` | OFF | NEXTCDF-4 UDF backend (requires HDF5 2.1.1+) |
+| `nxcdf` | OFF | nxCDF UDF backend (requires HDF5 2.1.1+) |
+| `remoterefs` | OFF | nxCDF remote references over OPeNDAP/NCZarr (requires `+nxcdf` and `netcdf-c+dap`, `nep@4.3.0:`) |
 | `parallel` | OFF | Parallel I/O tests (requires MPI, HDF5+mpi, netcdf-c+mpi) |
 | `examples` | OFF | Example programs |
 | `benchmarks` | OFF | Performance benchmark programs |
@@ -327,7 +349,7 @@ conda install -c conda-forge nep
 ```
 
 The package includes the PDB, mmCIF, FITS and PDS4 readers; GeoTIFF is
-enabled starting with the 4.3.0 package. DICOM, GRIB2, CDF and NEXTCDF-4
+enabled starting with the 4.3.0 package. DICOM, GRIB2, CDF and nxCDF
 are excluded because they need packages or versions conda-forge does not
 provide.
 

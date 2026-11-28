@@ -4,29 +4,29 @@ bfloat16 ("brain floating point") is a 16-bit floating-point format: 1 sign bit,
 
 NEP supports bfloat16 in two ways:
 
-- **On disk**: the NEXTCDF-4 backend stores `NC_BFLOAT16` variables as HDF5 `H5T_FLOAT_BFLOAT16LE` datasets, 2 bytes per value.
+- **On disk**: the nxCDF backend stores `NC_BFLOAT16` variables as HDF5 `H5T_FLOAT_BFLOAT16LE` datasets, 2 bytes per value.
 - **In memory**: `libnep` provides `nc_get_*_bfloat16`/`nc_put_*_bfloat16` functions that exchange bfloat16 data with `NC_BFLOAT16`, `NC_FLOAT` and `NC_DOUBLE` variables, rounding correctly to nearest, ties to even.
 
-This page gives an overview with code from `examples/nextcdf4/bfloat16.c` and the benchmark results. The full reference, including `NC_FLOAT16` and the HDF5 conversion details, is [NEXTCDF4_float16.md](NEXTCDF4_float16.md).
+This page gives an overview with code from `examples/nxcdf/bfloat16.c` and the benchmark results. The full reference, including `NC_FLOAT16` and the HDF5 conversion details, is [NXCDF_float16.md](NXCDF_float16.md).
 
 ## Internal conversion engine
 
-NEXTCDF-4 uses the private `nx4_convert_type()` engine — made permanent in Sprint 1H — for standard float/double calls on bfloat16 and float16 variables and supported attributes, with NEP round-to-nearest-even. The temporary `NEP_INTERNAL_CONVERT` option and `NEP_HAS_INTERNAL_CONVERT` marker were removed after the engine decision; passing the option now fails at configure time. IEEE float16 joined the engine in Sprint 1J (v4.3.0); its `H5Tconvert` path was removed. The independent `nc_*_bfloat16` and `nc_*_float16` APIs are unchanged. See [nextcdf4.md](nextcdf4.md).
+nxCDF uses the private `nxcdf_convert_type()` engine — made permanent in Sprint 1H — for standard float/double calls on bfloat16 and float16 variables and supported attributes, with NEP round-to-nearest-even. The temporary `NEP_INTERNAL_CONVERT` option and `NEP_HAS_INTERNAL_CONVERT` marker were removed after the engine decision; passing the option now fails at configure time. IEEE float16 joined the engine in Sprint 1J (v4.3.0); its `H5Tconvert` path was removed. The independent `nc_*_bfloat16` and `nc_*_float16` APIs are unchanged. See [nxcdf.md](nxcdf.md).
 
-The committed charts and benchmark numbers in `examples/nextcdf4/conversion_*.csv` record the Sprint 1H OFF/ON comparison; the internal engine is now the only conversion path.
+The committed charts and benchmark numbers in `examples/nxcdf/conversion_*.csv` record the Sprint 1H OFF/ON comparison; the internal engine is now the only conversion path.
 
 ## Capabilities
 
 ### The `NC_BFLOAT16` type
 
-`NC_BFLOAT16` (value 18, defined in `include/nep.h`) is a NEXTCDF-4 atomic type. To use it:
+`NC_BFLOAT16` (value 18, defined in `include/nep.h`) is a nxCDF atomic type. To use it:
 
-- Create the file with `NC_NEXTCDF4`. The type is rejected in the netCDF-4 compatibility modes (`NC_NETCDF4_MODEL`, `NC_CLASSIC_MODEL`).
-- Build NEP with NEXTCDF-4 enabled (`-DNEP_ENABLE_NEXTCDF4=ON`), which requires HDF5 2.1.1.
+- Create the file with `NC_NXCDF`. The type is rejected in the netCDF-4 compatibility modes (`NC_NETCDF4_MODEL`, `NC_CLASSIC_MODEL`).
+- Build NEP with nxCDF enabled (`-DNEP_ENABLE_NXCDF=ON`), which requires HDF5 2.1.1.
 - Define the variable without a fill value (`nc_def_var_fill(..., NC_NOFILL, NULL)`); bfloat16 fill values are not yet supported ([#377](https://github.com/Intelligent-Data-Design-Inc/NEP/issues/377)).
 - Coordinate variables are allowed: a bfloat16 (or float16) variable may share its dimension's name and act as the dimension's coordinate ([#380](https://github.com/Intelligent-Data-Design-Inc/NEP/issues/380) — allowed since v4.3.0 Sprint 1L1).
 
-A 16-bit IEEE half-precision type, `NC_FLOAT16`, is also available. It has 3 more mantissa bits than bfloat16 but a maximum of 65504. See [NEXTCDF4_float16.md](NEXTCDF4_float16.md) for a comparison.
+A 16-bit IEEE half-precision type, `NC_FLOAT16`, is also available. It has 3 more mantissa bits than bfloat16 but a maximum of 65504. See [NXCDF_float16.md](NXCDF_float16.md) for a comparison.
 
 ### The bfloat16 I/O functions
 
@@ -62,14 +62,14 @@ What the functions do depends on the type of the variable in the file:
 
 On a read, a finite value too large for bfloat16 is stored as ±infinity, the rest of the values are still converted, and the call returns `NC_ERANGE`, as netCDF's own typed calls do. Writes never overflow.
 
-The functions use only the public netCDF API, so they work on any file netCDF can open. You can read an `NC_FLOAT` variable from an ordinary netCDF-4 file as bfloat16, as the example does with its input. Note that writing into an `NC_FLOAT` or `NC_DOUBLE` variable saves no space; only an `NC_BFLOAT16` variable in a NEXTCDF-4 file stores 2 bytes per value.
+The functions use only the public netCDF API, so they work on any file netCDF can open. You can read an `NC_FLOAT` variable from an ordinary netCDF-4 file as bfloat16, as the example does with its input. Note that writing into an `NC_FLOAT` or `NC_DOUBLE` variable saves no space; only an `NC_BFLOAT16` variable in a nxCDF file stores 2 bytes per value.
 
 ### Other ways to read and write bfloat16
 
 - The untyped `nc_get_vara`/`nc_put_vara` calls on an `NC_BFLOAT16` variable also exchange raw bits, in a `uint16_t` buffer.
 - The typed `float` and `double` calls (`nc_get_vara_float`, `nc_put_vara_double`, ...) on an `NC_BFLOAT16` variable convert through HDF5. Reads are exact. Writes round ties away from zero rather than to even, saturate finite float input past the bfloat16 maximum instead of giving infinity, and return `NC_ERANGE` after completing out-of-range conversions ([#381](https://github.com/Intelligent-Data-Design-Inc/NEP/issues/381)). HDF5's conversion is also much slower (see the benchmark below).
 
-## Example: `examples/nextcdf4/bfloat16.c`
+## Example: `examples/nxcdf/bfloat16.c`
 
 The example uses `test/data/netCDF-4/gdas_sfc_sample.nc`, a sample of NOAA GDAS surface output with 1,179,648 values per field (768 x 1536 grid). It reads the 2 m temperature field `tmp2m`, writes it to a float32 file and a bfloat16 file, reopens the bfloat16 file and checks the result.
 
@@ -86,7 +86,7 @@ if ((ret = nc_get_var_float(ncid, varid, fdata))) ERR(ret);
 if ((ret = nc_get_var_bfloat16(ncid, varid, (nc_bfloat16_t *)(void *)bdata))) ERR(ret);
 ```
 
-It then checks NEP's conversion against the reference conversion in `examples/nextcdf4/bfloat16_conv.h`, which rounds to nearest, ties to even:
+It then checks NEP's conversion against the reference conversion in `examples/nxcdf/bfloat16_conv.h`, which rounds to nearest, ties to even:
 
 ```c
 for (i = 0; i < NVALS; i++)
@@ -96,10 +96,10 @@ for (i = 0; i < NVALS; i++)
 
 ### Writing an `NC_BFLOAT16` variable
 
-The bfloat16 file is created with `NC_NEXTCDF4`, `tmp2m` is defined as `NC_BFLOAT16` with no fill value, and the bits are written with `nc_put_vara_bfloat16`. The float32 file is written the same way with `NC_FLOAT` and `nc_put_vara_float`:
+The bfloat16 file is created with `NC_NXCDF`, `tmp2m` is defined as `NC_BFLOAT16` with no fill value, and the bits are written with `nc_put_vara_bfloat16`. The float32 file is written the same way with `NC_FLOAT` and `nc_put_vara_float`:
 
 ```c
-if ((ret = nc_create(path, NC_NEXTCDF4 | NC_CLOBBER, &ncid))) ERR(ret);
+if ((ret = nc_create(path, NC_NXCDF | NC_CLOBBER, &ncid))) ERR(ret);
 ...
 if ((ret = nc_def_var(ncid, "tmp2m", xtype, 3, dimids, &varid))) ERR(ret);
 if ((ret = nc_def_var_fill(ncid, varid, NC_NOFILL, NULL))) ERR(ret);
@@ -117,7 +117,7 @@ else
 
 ### Reading it back
 
-The program reopens the file with `NC_NEXTCDF4 | NC_NOWRITE` and reads the raw bits with `nc_get_vara_bfloat16`. As a cross-check, it also reads the same values as float through HDF5's (exact) widening conversion:
+The program reopens the file with `NC_NXCDF | NC_NOWRITE` and reads the raw bits with `nc_get_vara_bfloat16`. As a cross-check, it also reads the same values as float through HDF5's (exact) widening conversion:
 
 ```c
 if ((ret = nc_get_vara_bfloat16(ncid, varid, start, count,
@@ -137,17 +137,17 @@ typed nc_get_vara_float: 0 mismatches
 nc_get_var_bfloat16 vs float_to_bfloat16: 0 mismatches
 ```
 
-The bfloat16 file is half the size, and the largest error is 1 K out of about 220-317 K, a relative error just under the 2^-8 (0.00390625) bound. Build and run instructions are in [NEXTCDF4_float16.md](NEXTCDF4_float16.md).
+The bfloat16 file is half the size, and the largest error is 1 K out of about 220-317 K, a relative error just under the 2^-8 (0.00390625) bound. Build and run instructions are in [NXCDF_float16.md](NXCDF_float16.md).
 
 ## Performance
 
-`examples/nextcdf4/bfloat16_perf.c` writes and reads four GDAS fields (`tmp2m` temperature, `prate_ave` precipitation rate, `soilw1` soil moisture, and `land` land mask) in six configurations:
+`examples/nxcdf/bfloat16_perf.c` writes and reads four GDAS fields (`tmp2m` temperature, `prate_ave` precipitation rate, `soilw1` soil moisture, and `land` land mask) in six configurations:
 
 - **float32**: an `NC_FLOAT` variable.
 - **bfloat16**: an `NC_BFLOAT16` variable. The program converts with `float_to_bfloat16()`/`bfloat16_to_float()` and does the I/O with `nc_put_vara_bfloat16`/`nc_get_vara_bfloat16`. The conversion time is included in the write and read times.
 - **bfloat16 (HDF5)**: the same `NC_BFLOAT16` variable, written with `nc_put_vara_float` and read with `nc_get_vara_float`, so HDF5 does the conversion.
 
-Each is run with **contiguous** storage and with **deflate1** (shuffle plus deflate level 1, one 768 x 1536 chunk per time step). Each file holds 10 copies of the field as time steps (`NCOPIES` in the source), written and read one step at a time, so the fixed cost of creating, opening and closing a file is spread over 10 fields' worth of data. Every configuration runs 10 times and the minimum time is kept. The times are disk-bound: each write ends with an `fsync()` of the file, and before each read the file is dropped from the operating system's page cache, so every byte is written to and read from the storage device (see `examples/perf_disk.h`). This is the case that matters when processing more data than fits in memory. Speeds are given in MB/s of float32 data (10 x 4.72 MB per file), so every configuration is measured against the same user data. The results below come from a `RelWithDebInfo` (`-O2`) build on the machine (Intel i7-6800K, a Kingston SATA SSD with ext4, HDF5 2.1.1, NetCDF-C 4.10.2-development) recorded in `examples/nextcdf4/reference_machine.txt`, and the full results are in `examples/nextcdf4/reference_results.csv`.
+Each is run with **contiguous** storage and with **deflate1** (shuffle plus deflate level 1, one 768 x 1536 chunk per time step). Each file holds 10 copies of the field as time steps (`NCOPIES` in the source), written and read one step at a time, so the fixed cost of creating, opening and closing a file is spread over 10 fields' worth of data. Every configuration runs 10 times and the minimum time is kept. The times are disk-bound: each write ends with an `fsync()` of the file, and before each read the file is dropped from the operating system's page cache, so every byte is written to and read from the storage device (see `examples/perf_disk.h`). This is the case that matters when processing more data than fits in memory. Speeds are given in MB/s of float32 data (10 x 4.72 MB per file), so every configuration is measured against the same user data. The results below come from a `RelWithDebInfo` (`-O2`) build on the machine (Intel i7-6800K, a Kingston SATA SSD with ext4, HDF5 2.1.1, NetCDF-C 4.10.2-development) recorded in `examples/nxcdf/reference_machine.txt`, and the full results are in `examples/nxcdf/reference_results.csv`.
 
 ### File size
 
@@ -178,7 +178,7 @@ The same `NC_BFLOAT16` variable can also be written with `nc_put_vara_float` and
 
 ### Writing and reading data already in bfloat16
 
-A second benchmark, `examples/nextcdf4/bfloat16_io_perf.c`, measures pure I/O with no conversion at all. It uses `test/data/NEXTCDF4/gdas_sfc_sample_bfloat16.nc`, a bfloat16 copy of the GDAS sample made by `make_bfloat16_sample` (the values come from `nc_get_var_bfloat16` on the source `NC_FLOAT` variables; `time` is a fixed dimension of length 1, and the data variables carry no `_FillValue`/`missing_value`, so fill points hold the bfloat16 rounding of 9.99e+20). The benchmark checks that the sample's bits are exactly `float_to_bfloat16()` of the float sample, then times writing and reading 10 copies of the float32 data and of the bfloat16 bits in the four configurations, disk-bound as above.
+A second benchmark, `examples/nxcdf/bfloat16_io_perf.c`, measures pure I/O with no conversion at all. It uses `test/data/NXCDF/gdas_sfc_sample_bfloat16.nc`, a bfloat16 copy of the GDAS sample made by `make_bfloat16_sample` (the values come from `nc_get_var_bfloat16` on the source `NC_FLOAT` variables; `time` is a fixed dimension of length 1, and the data variables carry no `_FillValue`/`missing_value`, so fill points hold the bfloat16 rounding of 9.99e+20). The benchmark checks that the sample's bits are exactly `float_to_bfloat16()` of the float sample, then times writing and reading 10 copies of the float32 data and of the bfloat16 bits in the four configurations, disk-bound as above.
 
 ![Write and read speed for data already in bfloat16](images/bfloat16_io.png)
 
@@ -207,11 +207,11 @@ nc_get_vara_float16  nc_put_vara_float16
 nc_get_vars_float16  nc_put_vars_float16
 ```
 
-The buffer type is `nc_float16_t` — `_Float16` where the compiler has it (`NEP_HAVE_NATIVE_FLOAT16` = 1), `uint16_t` otherwise. On `NC_FLOAT16` variables the functions exchange raw bits; on `NC_FLOAT`/`NC_DOUBLE` variables NEP converts with round-to-nearest-even and reports finite overflow (magnitude at or above 65520) as `NC_ERANGE`. The `float16.c` example, the `float16_perf`/`float16_io_perf` benchmarks, the committed `gdas_sfc_sample_float16.nc` and the performance results are documented in [NEXTCDF4_float16.md](NEXTCDF4_float16.md).
+The buffer type is `nc_float16_t` — `_Float16` where the compiler has it (`NEP_HAVE_NATIVE_FLOAT16` = 1), `uint16_t` otherwise. On `NC_FLOAT16` variables the functions exchange raw bits; on `NC_FLOAT`/`NC_DOUBLE` variables NEP converts with round-to-nearest-even and reports finite overflow (magnitude at or above 65520) as `NC_ERANGE`. The `float16.c` example, the `float16_perf`/`float16_io_perf` benchmarks, the committed `gdas_sfc_sample_float16.nc` and the performance results are documented in [NXCDF_float16.md](NXCDF_float16.md).
 
 ## Summary
 
-- Store data as `NC_BFLOAT16` in a NEXTCDF-4 file when about 2-3 significant digits are enough. Files are half the size uncompressed, and with compression they are often several times smaller.
+- Store data as `NC_BFLOAT16` in a nxCDF file when about 2-3 significant digits are enough. Files are half the size uncompressed, and with compression they are often several times smaller.
 - Data already stored as bfloat16 is also faster to write and read from disk: contiguous reads are nearly 2x faster (1.88-1.97x) and writes 1.7-2.6x, and with deflate1 writes are 2.0-5.3x and reads 1.6-3.4x faster than float32, with no conversion cost at all.
 - Use the `nc_*_bfloat16` functions for I/O. On `NC_BFLOAT16` variables they pass the bits through with no conversion cost; on `NC_FLOAT`/`NC_DOUBLE` variables they convert correctly and quickly, and report overflow with `NC_ERANGE`.
 - Avoid the typed `float`/`double` calls on `NC_BFLOAT16` variables when speed or exact round-to-even results matter, since they use HDF5's slow conversion.

@@ -49,7 +49,7 @@ if(NEP_HAVE_CDF)
     message(STATUS "NEP CDF library detection enabled (library location only, no UDF yet)")
 endif()
 
-if("@NEP_HAVE_NEXTCDF4_FORTRAN@")
+if("@NEP_HAVE_NXCDF_FORTRAN@")
     include(CMakeFindDependencyMacro)
     find_dependency(PkgConfig)
     pkg_check_modules(NEP_NETCDFF IMPORTED_TARGET netcdf-fortran>=4.6.2)

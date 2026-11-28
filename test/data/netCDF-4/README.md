@@ -16,7 +16,7 @@ filter plus zstd level 19 (filter 32015). Reading the file requires a
 zstd HDF5 plugin on `HDF5_PLUGIN_PATH`; without one, the file opens and
 its metadata is readable, but reading the data fields fails.
 
-NEP uses it in the NEXTCDF-4 bfloat16 examples in `examples/nextcdf4/`.
+NEP uses it in the nxCDF bfloat16 examples in `examples/nxcdf/`.
 
 Regenerate it from the full source file with:
 

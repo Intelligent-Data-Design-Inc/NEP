@@ -1,6 +1,6 @@
 ---
 name: hdf5
-description: Understanding HDF5 storage features used by NEXTCDF-4, including Superblock v3, float16, compound types, reference types, bitfield types, and HDF5 2.1.1 small floating-point types.
+description: Understanding HDF5 storage features used by nxCDF, including Superblock v3, float16, compound types, reference types, bitfield types, and HDF5 2.1.1 small floating-point types.
 metadata:
   author: netcdf-analysis
   version: "1.0"
@@ -9,11 +9,11 @@ metadata:
 
 # HDF5 Skill
 
-This skill covers the HDF5 features that NEXTCDF-4 depends on: Superblock v3, the half-precision float16 datatype, compound types, HDF5 reference types, bitfield types, and the small floating-point types added in HDF5 2.1.1. It is intended to guide implementation of the NEXTCDF-4 rewrite of netcdf-c's `libhdf5/` backend.
+This skill covers the HDF5 features that nxCDF depends on: Superblock v3, the half-precision float16 datatype, compound types, HDF5 reference types, bitfield types, and the small floating-point types added in HDF5 2.1.1. It is intended to guide implementation of the nxCDF rewrite of netcdf-c's `libhdf5/` backend.
 
 ## Overview
 
-**HDF5** is the storage format behind NetCDF-4. NEXTCDF-4 is a rewrite of the NetCDF-C HDF5 backend (`libhdf5/`) that requires HDF5 2.1.1 or later. The rewrite exploits newer HDF5 capabilities while preserving read access to existing NetCDF-4 files.
+**HDF5** is the storage format behind NetCDF-4. nxCDF is a rewrite of the NetCDF-C HDF5 backend (`libhdf5/`) that requires HDF5 2.1.1 or later. The rewrite exploits newer HDF5 capabilities while preserving read access to existing NetCDF-4 files.
 
 Key areas covered here:
 
@@ -35,7 +35,7 @@ The HDF5 superblock is the first object in an HDF5 file. It stores the file form
 | 2 | HDF5 1.8 | Added checksum and extension mechanisms; used by classic netcdf-c. |
 | 3 | HDF5 1.14.0 | Adds post-heap access, larger fields, and newer root group object header. |
 
-### Why NEXTCDF-4 Uses It
+### Why nxCDF Uses It
 
 Superblock v3 provides:
 
@@ -66,21 +66,21 @@ H5Fget_info2(file_id, &info);
 
 - Files created with `H5F_LIBVER_LATEST` (Superblock v3) require **HDF5 1.14.0 or later** to read.
 - Older HDF5 1.12.x and 1.10.x libraries cannot open Superblock v3 files.
-- NEXTCDF-4 itself requires HDF5 2.1.1 or newer (for the small floating-point and complex types), which also covers Superblock v3.
+- nxCDF itself requires HDF5 2.1.1 or newer (for the small floating-point and complex types), which also covers Superblock v3.
 
-### Compatibility Mode in NEXTCDF-4
+### Compatibility Mode in nxCDF
 
 Two compatibility flags are supported:
 
-- `NC_CLASSIC_MODEL` — restricts the file to the classic NetCDF-3 data model with the same restrictions as upstream netcdf-c. Only the root group is allowed, no user-defined types, only one unlimited dimension (first and slowest-varying), and only classic atomic types. Like all NEXTCDF-4 files, the file is written with Superblock v3 and requires HDF5 1.14.x or later to read. `NC_CLASSIC_MODEL` and `NC_NETCDF4_MODEL` are mutually exclusive.
+- `NC_CLASSIC_MODEL` — restricts the file to the classic NetCDF-3 data model with the same restrictions as upstream netcdf-c. Only the root group is allowed, no user-defined types, only one unlimited dimension (first and slowest-varying), and only classic atomic types. Like all nxCDF files, the file is written with Superblock v3 and requires HDF5 1.14.x or later to read. `NC_CLASSIC_MODEL` and `NC_NETCDF4_MODEL` are mutually exclusive.
 
-- `NC_NETCDF4_MODEL` — allows the enhanced NetCDF-4 data model but forbids the new NEXTCDF-4-specific types. Like native-mode files, these files are always written with Superblock v3 and require HDF5 1.14.x or later to read. They remain readable by upstream netcdf-c when it is linked against HDF5 1.14.x or later.
+- `NC_NETCDF4_MODEL` — allows the enhanced NetCDF-4 data model but forbids the new nxCDF-specific types. Like native-mode files, these files are always written with Superblock v3 and require HDF5 1.14.x or later to read. They remain readable by upstream netcdf-c when it is linked against HDF5 1.14.x or later.
 
 ### Implementation Guidance
 
 - Set the file access property list bounds to `H5F_LIBVER_LATEST` for both lower and upper bound in all create modes (native, `NC_NETCDF4_MODEL`, and `NC_CLASSIC_MODEL`).
-- Do not create any of the new NEXTCDF-4 types when `NC_NETCDF4_MODEL` is set.
-- At NEP configure time, `-DNEP_ENABLE_NEXTCDF4=ON` with HDF5 older than 2.1.1 is a fatal error (top-level `CMakeLists.txt`); with NEXTCDF-4 off, `NEP_HAS_NEXTCDF4=0`.
+- Do not create any of the new nxCDF types when `NC_NETCDF4_MODEL` is set.
+- At NEP configure time, `-DNEP_ENABLE_NXCDF=ON` with HDF5 older than 2.1.1 is a fatal error (top-level `CMakeLists.txt`); with nxCDF off, `NEP_HAS_NXCDF=0`.
 - Add a runtime check that refuses to create files when the linked HDF5 library is older than 2.1.1.
 
 ## Float16
@@ -118,7 +118,7 @@ H5Tset_order(f16, H5T_ORDER_LE);
 
 ### NetCDF Mapping
 
-NEXTCDF-4 proposes a new NetCDF type:
+nxCDF proposes a new NetCDF type:
 
 ```c
 #define NC_FLOAT16 17  /* first free nc_type slot after NC_COMPOUND (16) */
@@ -158,7 +158,7 @@ HDF5 2.x has a single unified reference datatype:
 
 The older split types are deprecated:
 
-- `H5T_STD_REF_OBJ` (8-byte `hobj_ref_t`) and `H5T_STD_REF_DSETREG` (12-byte `hdset_reg_ref_t`), and the monolithic `H5Rcreate`/`H5Ropen`/`H5Rdereference` API, are all marked `\deprecated` in HDF5 2.x headers. NEXTCDF-4 does not read datasets or attributes stored with these types — they fail `nc_open` with `NC_EBADTYPE`.
+- `H5T_STD_REF_OBJ` (8-byte `hobj_ref_t`) and `H5T_STD_REF_DSETREG` (12-byte `hdset_reg_ref_t`), and the monolithic `H5Rcreate`/`H5Ropen`/`H5Rdereference` API, are all marked `\deprecated` in HDF5 2.x headers. nxCDF does not read datasets or attributes stored with these types — they fail `nc_open` with `NC_EBADTYPE`.
 
 ### Creating and Using References
 
@@ -187,9 +187,9 @@ Gotchas specific to `H5R_ref_t`:
 
 ### NetCDF Mapping
 
-NEXTCDF-4 exposes `H5T_STD_REF` as the opaque NetCDF type `NC_STD_REF` (30) with the byte-compatible token type `nc_std_ref_t` (`NC_STD_REF_SIZE` = 64), and ships a full create/dereference API (`nc_ref_object`, `nc_ref_region`, `nc_ref_attr`, `nc_ref_*_ext`, `nc_deref_*`, `nc_ref_get_*`, `nc_ref_free`) — see `docs/refs.md` and `src/nextcdf4/nxt4ref.c`.
+nxCDF exposes `H5T_STD_REF` as the opaque NetCDF type `NC_STD_REF` (30) with the byte-compatible token type `nc_std_ref_t` (`NC_STD_REF_SIZE` = 64), and ships a full create/dereference API (`nc_ref_object`, `nc_ref_region`, `nc_ref_attr`, `nc_ref_*_ext`, `nc_deref_*`, `nc_ref_get_*`, `nc_ref_free`) — see `docs/refs.md` and `src/nxcdf/nxcdf_ref.c`.
 
-- `NC_STD_REF` variables and attributes store the 64-byte tokens; `nc_deref_*` resolve in-file targets and return `NC_ENOTNC4` for external-file targets.
+- `NC_STD_REF` variables and attributes store the 64-byte tokens; `nc_deref_*` resolve in-file targets. For external targets, `nc_ref_open_target` opens the stored absolute filename as a caller-owned session and `nc_deref_*` resolve against it. HDF5 2.1.1 reopens persisted external tokens read-write with a default FAPL: targets must be writable, and target sessions use a matching (non-`H5F_CLOSE_STRONG`) close degree via the private `NXCDF_CLOSE_WEAK` mode bit.
 - Region references are limited to regular strided hyperslabs (`start`/`count`/`stride`); irregular selections fail `nc_deref_region` with `NC_EINVAL`.
 
 ### Restrictions
@@ -209,7 +209,7 @@ NEXTCDF-4 exposes `H5T_STD_REF` as the opaque NetCDF type `NC_STD_REF` (30) with
 
 HDF5 provides atomic bitfield types (`H5T_BITFIELD`) for storing raw bit patterns without numeric interpretation. Predefined sizes are 8, 16, 32, and 64 bits: `H5T_STD_B8LE/BE`, `H5T_STD_B16LE/BE`, `H5T_STD_B32LE/BE`, `H5T_STD_B64LE/BE`.
 
-Classic netcdf-c does not support bitfields. NEXTCDF-4 maps them to new base NetCDF types because they appear in existing HDF5 files (for example, packed quality flags and bitmasks in HDF-EOS and remote-sensing products):
+Classic netcdf-c does not support bitfields. nxCDF maps them to new base NetCDF types because they appear in existing HDF5 files (for example, packed quality flags and bitmasks in HDF-EOS and remote-sensing products):
 
 ```c
 #define NC_BITFIELD8  22  /* maps to H5T_STD_B8LE/BE  */
@@ -305,7 +305,7 @@ unsigned major, minor, release;
 H5get_libversion(&major, &minor, &release);
 
 if (major < 1 || (major == 1 && minor < 14)) {
-    /* reject Superblock v3 and NEXTCDF-4 native features */
+    /* reject Superblock v3 and nxCDF native features */
 }
 ```
 
@@ -341,13 +341,13 @@ if (H5Tget_class(type_id) == H5T_BITFIELD) {
 
 ## HDF5 2.1.1 Notes
 
-HDF5 2.1.1 (released 2026-03-23) is a maintenance release in the HDF5 2.x line. For NEXTCDF-4 the most relevant additions are new small floating-point datatypes and build-time caveats.
+HDF5 2.1.1 (released 2026-03-23) is a maintenance release in the HDF5 2.x line. For nxCDF the most relevant additions are new small floating-point datatypes and build-time caveats.
 
 ### New Small Floating-Point Types
 
-HDF5 2.x added predefined non-IEEE floating-point types. NEXTCDF-4 maps them to new base NetCDF types:
+HDF5 2.x added predefined non-IEEE floating-point types. nxCDF maps them to new base NetCDF types:
 
-| HDF5 macro | NEXTCDF-4 type | Format | Memory |
+| HDF5 macro | nxCDF type | Format | Memory |
 |------------|----------------|--------|--------|
 | `H5T_FLOAT_BFLOAT16LE/BE` | `NC_BFLOAT16` | 16-bit: 1 sign, 8 exponent, 7 mantissa | `uint16_t` |
 | `H5T_FLOAT_F8E4M3` | `NC_FLOAT8_E4M3` | 8-bit: 1 sign, 4 exponent, 3 mantissa | `uint8_t` |
@@ -373,7 +373,7 @@ Important caveats:
 
 ## Important Caveats
 
-1. **Superblock v3 requires HDF5 1.14+**; native and `NC_CLASSIC_MODEL` NEXTCDF-4 files are written with Superblock v3, while `NC_NETCDF4_MODEL` files use Superblock v1 for upstream/HDF5 1.10 compatibility.
+1. **Superblock v3 requires HDF5 1.14+**; native and `NC_CLASSIC_MODEL` nxCDF files are written with Superblock v3, while `NC_NETCDF4_MODEL` files use Superblock v1 for upstream/HDF5 1.10 compatibility.
 2. **Float16** is a distinct HDF5 atomic type; do not confuse it with a 16-bit integer or a user-defined type.
 3. **Complex numbers use the native HDF5 2.x `H5T_COMPLEX` class**, not a `{r,i}` compound — a user compound with `r`/`i` members stays an ordinary user compound (no structural reinterpretation).
 4. **References are opaque tokens**; they are meaningful only within the file that created them.
@@ -384,7 +384,7 @@ Important caveats:
 
 Use this skill when:
 
-- Implementing the NEXTCDF-4 rewrite in the `nextcdf4/` directory.
+- Implementing the nxCDF rewrite in the `nxcdf/` directory.
 - Mapping NetCDF types to HDF5 types for float16, complex, compound, or reference data.
 - Deciding whether a feature is allowed in `NC_NETCDF4_MODEL` compatibility mode.
 - Debugging datatype-class detection (`H5T_FLOAT`, `H5T_COMPOUND`, `H5T_REFERENCE`).
@@ -398,4 +398,4 @@ Use this skill when:
 - HDF5 Datatypes Reference: https://docs.hdfgroup.org/hdf5/v1_14/_h5_t__u_g.html
 - HDF5 Reference Types: https://docs.hdfgroup.org/hdf5/v1_14/_h5_r__u_g.html
 - IEEE 754 binary16: https://en.wikipedia.org/wiki/Half-precision_floating-point_format
-- NEP NEXTCDF-4 Plan: `docs/plan/NEXTCDF4_plan.md`
+- NEP nxCDF Plan: `docs/plan/NXCDF_plan.md`

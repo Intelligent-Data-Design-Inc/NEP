@@ -267,8 +267,8 @@ if(HAVE_MMCIF)
     message(STATUS "Building PDBx/mmCIF UDF library: ${MMCIF_LIB_NAME}")
 endif()
 
-if(HAVE_NEXTCDF4)
-    add_subdirectory(nextcdf4)
+if(HAVE_NXCDF)
+    add_subdirectory(nxcdf)
 endif()
 
 # Install the generated build metadata header.

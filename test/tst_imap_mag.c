@@ -315,7 +315,7 @@ int main(void)
     extern const NC_Dispatch *CDF_dispatch_table;
     NC_CDF_initialize();
     
-    /* CDF files start with magic bytes 0xCDF30001 or 0xCDF26002 */
+    /* CDF files start with magic bytes 0nxCDF30001 or 0nxCDF26002 */
     /* Using CDF3 magic number: 0xCD, 0xF3, 0x00, 0x01 */
     char cdf_magic[5] = "\xCD\xF3\x00\x01";
     retval = nc_def_user_format(NEP_UDF_CDF, (NC_Dispatch *)CDF_dispatch_table, cdf_magic);

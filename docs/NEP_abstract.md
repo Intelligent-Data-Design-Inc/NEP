@@ -403,11 +403,11 @@ group: thermal_neutron_map.img {
 
 # NetCDF Example Programs
 
-NEP's example programs exercise NEP features: the NEXTCDF-4 backend, the UDF format readers, and disk-bound performance benchmarks. The generic NetCDF teaching examples (classic netCDF, NetCDF-4, NcZarr, OPeNDAP, parallel I/O, and all Fortran versions) moved to the [NetCDF Developer's Handbook](https://github.com/captainkirk99/NetCDF_Developers_Handbook) repository in v4.3.0, where they are maintained as companion code for *The NetCDF Developer's Handbook: The Authoritative Guide to Writing High-Performance Programs for Scientific Data Management, Second Edition*. All remaining examples build and run as tests.
+NEP's example programs exercise NEP features: the nxCDF backend, the UDF format readers, and disk-bound performance benchmarks. The generic NetCDF teaching examples (classic netCDF, NetCDF-4, NcZarr, OPeNDAP, parallel I/O, and all Fortran versions) moved to the [NetCDF Developer's Handbook](https://github.com/captainkirk99/NetCDF_Developers_Handbook) repository in v4.3.0, where they are maintained as companion code for *The NetCDF Developer's Handbook: The Authoritative Guide to Writing High-Performance Programs for Scientific Data Management, Second Edition*. All remaining examples build and run as tests.
 
-## NEXTCDF-4 Examples
+## nxCDF Examples
 
-The NEXTCDF-4 examples demonstrate the NEP backend's small-float types and conversion paths.
+The nxCDF examples demonstrate the NEP backend's small-float types and conversion paths.
 
 | Example | C File | Description |
 |---|---|---|
@@ -443,7 +443,7 @@ Performance examples demonstrate the way the choices in cache, chunking, and com
 NEP extends netCDF-4 with:
 * High-speed and high-ratio compression filters
 * Transparent read access to major scientific data formats (without requiring changes to existing netCDF applications)
-* Example programs exercising NEP features (NEXTCDF-4, UDF readers, disk-bound benchmarks); generic netCDF teaching examples live in the NetCDF Developer's Handbook repository.
+* Example programs exercising NEP features (nxCDF, UDF readers, disk-bound benchmarks); generic netCDF teaching examples live in the NetCDF Developer's Handbook repository.
 
 # References
 

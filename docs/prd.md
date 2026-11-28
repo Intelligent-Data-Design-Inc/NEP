@@ -2,57 +2,68 @@
 
 ## 1. Executive Summary
 
+### 1.1 nxCDF headline features
+- Backward and forward compatible and interoperable with netCDF-4
+- Provides 16-bit float types
+- Single Write Multiple Read (SWMR) capability
+- Correct renaming in all cases
+- Support for HDF5 reference types, including references to contents of other files
+- Full support for all netCDF-4 features and data
+- Remote access references allowing references to OPeNDAP and ncZarr datasets
+- Parallel I/O over MPI (Open MPI and MPICH verified)
+- New atomic types: small floats (FP8/FP6/FP4), complex, bitfields, `NC_STD_REF`
+
 ### 1.2 Business Objectives
 - Provide scientific format readers; point LZ4/BZIP2 users to nep-compress
 - Enable seamless access to multiple scientific data formats without conversion
 - Support meteorological, geospatial, and space physics workflows
-- Preserve format-reader and NEXTCDF-4 behavior; document the v4.2.0 compression package/API migration
+- Preserve format-reader and nxCDF behavior; document the v4.2.0 compression package/API migration
 - Simplify installation and deployment in HPC environments
 
 ### 1.3 Success Metrics
-- Preserve NEP format APIs; v4.2.0 moves LZ4/BZIP2 calls to a separately linked library — document the exception in release notes. NEXTCDF-4 stores `NC_COMPLEX`/`NC_DOUBLECOMPLEX` as native HDF5 `H5T_COMPLEX` types, so a user compound with `{r, i}` members is never reinterpreted
+- Preserve NEP format APIs; v4.2.0 moves LZ4/BZIP2 calls to a separately linked library — document the exception in release notes. nxCDF stores `NC_COMPLEX`/`NC_DOUBLECOMPLEX` as native HDF5 `H5T_COMPLEX` types, so a user compound with `{r, i}` members is never reinterpreted
 - Compression is independently tested in nep-compress
 - Successful integration with scientific data workflows
 - Comprehensive test coverage and CI validation
 
 ---
 
-## NEXTCDF-4 Fortran requirements (v4.3.0 Sprint 1R)
+## nxCDF Fortran requirements (v4.3.0 Sprint 1R)
 
-When NEXTCDF-4 and Fortran are ON, install `nep_nextcdf4.mod` under `include/nep`
-and `libnepnextcdf4f` in the configured library directory; export
-`NEP::nepnextcdf4f`. Require NetCDF-Fortran >=4.6.2 and a compatible compiler/module
+When nxCDF and Fortran are ON, install `nep_nxcdf.mod` under `include/nep`
+and `libnepnxcdff` in the configured library directory; export
+`NEP::nepnxcdff`. Require NetCDF-Fortran >=4.6.2 and a compatible compiler/module
 instead of silently omitting this binding. Supply explicit initialization,
 mode/new-type constants and scalar–rank-7 `nf90_{get,put}_var_{float16,bfloat16}`
 generics using raw `integer(c_int16_t)` bits, one-based indices/variable IDs and
 Fortran-order optional start/count/stride. Preserve completed-I/O range warnings
 and unselected read elements. Test focused I/O/types/reopen and an installed
-consumer in normal NEXTCDF-4 CI; retain C sanitizer coverage and warning-free docs.
+consumer in normal nxCDF CI; retain C sanitizer coverage and warning-free docs.
 Spack reuses existing variants with version-gated dependencies/install checks;
-conda disables NEXTCDF-4 and is unchanged. Reference wrappers and broader
+conda disables nxCDF and is unchanged. Reference wrappers and broader
 enhanced-type value interfaces are deferred beyond v4.3.0, explicitly narrowing
-the original same-release parity goal. See [Fortran binding](nextcdf4_fortran.md).
+the original same-release parity goal. See [Fortran binding](nxcdf_fortran.md).
 
-## NEXTCDF-4 internal conversion requirement
+## nxCDF internal conversion requirement
 
-NEXTCDF-4 uses the private, NEP-owned `nx4_convert_type()` engine for all supported variable, attribute and quantized-write numeric conversions, made permanent in Sprint 1H after measured comparison with the HDF5 engine. The temporary `NEP_INTERNAL_CONVERT` option and `NEP_HAS_INTERNAL_CONVERT` marker were removed; setting the option fails at configure time, and a single NEXTCDF-4 CI job covers correctness. Conversion uses nearest/even bfloat16 and IEEE float16 narrowing; float16 joined the engine in Sprint 1J (v4.3.0) and its `H5Tconvert` path was removed. Unsupported FP8/FP6/FP4 conversions and the public bfloat16-wrapper contract remain unchanged. The engine reports completed-conversion `NC_ERANGE` for overflow/integer range errors (including nonfinite-to-integer), not precision loss, fractional truncation or floating underflow. Range-warning writes finish all values and may replace attributes/extend dimensions; structural and I/O errors take precedence. No Spack variant or new public conversion API is required.
+nxCDF uses the private, NEP-owned `nxcdf_convert_type()` engine for all supported variable, attribute and quantized-write numeric conversions, made permanent in Sprint 1H after measured comparison with the HDF5 engine. The temporary `NEP_INTERNAL_CONVERT` option and `NEP_HAS_INTERNAL_CONVERT` marker were removed; setting the option fails at configure time, and a single nxCDF CI job covers correctness. Conversion uses nearest/even bfloat16 and IEEE float16 narrowing; float16 joined the engine in Sprint 1J (v4.3.0) and its `H5Tconvert` path was removed. Unsupported FP8/FP6/FP4 conversions and the public bfloat16-wrapper contract remain unchanged. The engine reports completed-conversion `NC_ERANGE` for overflow/integer range errors (including nonfinite-to-integer), not precision loss, fractional truncation or floating underflow. Range-warning writes finish all values and may replace attributes/extend dimensions; structural and I/O errors take precedence. No Spack variant or new public conversion API is required.
 
-## NEXTCDF-4 string requirements (v4.3.0 Sprint 1P)
+## nxCDF string requirements (v4.3.0 Sprint 1P)
 
 Native and `NC_NETCDF4_MODEL` files support standalone and recursively nested strings in variables and attributes, with close/reopen, upstream interchange and updates to upstream-created files. Applications retain write buffers and own successful read results; nested reclamation requires live file/type context. Standalone NULL inputs become empty strings, default string fill is empty, and standalone string `NC_NOFILL` is rejected. Custom fill inquiries return independent payloads. New UTF-8 and existing ASCII storage tags are handled without transcoding. Dynamic filled datasets allocate early for safe read-only fills under HDF5 2.1.1, with increased sparse storage costs. Preserve `NC_CHAR`, classic-model restrictions and reference-nesting rejection; wider fixed-length HDF5 strings remain out of scope. The focused string test and three two-mode upstream ports run in existing normal/sanitizer full suites. No dependency, build-option, installed-interface or package-recipe changes are required.
 
-## NEXTCDF-4 session-control requirements (v4.3.0 Sprint 1O)
+## nxCDF session-control requirements (v4.3.0 Sprint 1O)
 
 - File-level `nc_set_fill` starts at `NC_FILL` per open session and affects only subsequently defined eligible atomic variables. Preserve existing variable settings, explicit `nc_def_var_fill` overrides and dynamic user-type/reference fill safety; reject read-only changes. File-default changes do not recreate datasets or persist a hidden attribute.
 - Per-variable cache setters apply actual HDF5 DAPL settings, including on already-open datasets and coordinate-scale aliases, with no data loss or storage recreation. Getters report effective chunked settings; nonchunked variables report stored requests. Allow read-only/data-mode tuning, zero bytes/slots and finite preemption in [0,1]; reset overrides to global defaults on reopen.
 - Support populated group creation/rename in native and `NC_NETCDF4_MODEL`, preserving IDs, descendants and upstream interchange. Flush renames, validate normalized names and parent namespace collisions, reject root/read-only/classic-model rename, and keep descendant path inquiry accurate.
-- Reject unsupported create/open flags before filesystem changes: `NC_DISKLESS`, `NC_INMEMORY`, `NC_MPIIO`/`NC_MPIPOSIX`, `NC_SHARE`, `NC_PERSIST`, `NC_MMAP` return backend `NC_EINVAL`; upstream may preempt invalid combinations. File-level NEXTCDF-4 parallel I/O landed in Sprint 1V1 (`NEP_ENABLE_NEXTCDF4_PARALLEL`, `nc_create_par`/`nc_open_par`); Sprint 1V2 adds `nc_var_par_access`, collective-safe empty selections and negotiated unlimited growth for fixed-size data; Sprint 1V3 ports the upstream `nc_test4` parallel tests (both native and `NC_NETCDF4_MODEL` mode), verifies interchange with upstream NetCDF-C in both directions, covers external zstd/bzip2 filter plugins in parallel via `HDF5_PLUGIN_PATH`, adds a dedicated MPICH CI job (`ci-parallel-mpich.yml`) alongside Open MPI, and adds the disk-bound `parallel_perf` benchmark with committed reference artifacts; parallel dynamic/string/reference variable transfers return `NC_ENOTBUILT`. General NEP MPI tests use upstream NetCDF and are not NEXTCDF-4 support. Image files remain deferred. Native serial SWMR writers and readers are supported as specified below.
+- Reject unsupported create/open flags before filesystem changes: `NC_DISKLESS`, `NC_INMEMORY`, `NC_MPIIO`/`NC_MPIPOSIX`, `NC_SHARE`, `NC_PERSIST`, `NC_MMAP` return backend `NC_EINVAL`; upstream may preempt invalid combinations. File-level nxCDF parallel I/O landed in Sprint 1V1 (`NEP_ENABLE_NXCDF_PARALLEL`, `nc_create_par`/`nc_open_par`); Sprint 1V2 adds `nc_var_par_access`, collective-safe empty selections and negotiated unlimited growth for fixed-size data; Sprint 1V3 ports the upstream `nc_test4` parallel tests (both native and `NC_NETCDF4_MODEL` mode), verifies interchange with upstream NetCDF-C in both directions, covers external zstd/bzip2 filter plugins in parallel via `HDF5_PLUGIN_PATH`, adds a dedicated MPICH CI job (`ci-parallel-mpich.yml`) alongside Open MPI, and adds the disk-bound `parallel_perf` benchmark with committed reference artifacts; parallel dynamic/string/reference variable transfers return `NC_ENOTBUILT`. General NEP MPI tests use upstream NetCDF and are not nxCDF support. Image files remain deferred. Native serial SWMR writers and readers are supported as specified below.
 - Focused control regressions run in existing normal and sanitizer full-suite CI; keep all CTest tests passing and documentation warning-free. New upstream ports and string support remain outside Sprint 1O. No packaging-contract change.
 
-## NEXTCDF-4 SWMR writer requirements (v4.3.0 Sprint 1V4)
+## nxCDF SWMR writer requirements (v4.3.0 Sprint 1V4)
 
 Provide `NC_SWMR_WRITE` at create/open and `nc_start_swmr_write(int ncid)` in
-`libncnextcdf4`, declared with full API documentation in installed `nep.h`.
+`libncnxcdf`, declared with full API documentation in installed `nxcdf.h`.
 Creates defer activation until schema commitment; writable opens activate after
 metadata load. Require native serial sessions, actual superblock v3 and a
 SWMR-capable driver. Reject compatibility/MPI sessions and old files without
@@ -64,12 +75,12 @@ data/conversion and session-cache operations. `nc_swmr_flush(int ncid)`, active
 atomic-record, rollback or power-loss durability promise. Separate-process
 raw-HDF5-reader tests run in existing normal/sanitizer/coverage full suites.
 No build-option, dependency or package-layout change. See
-[NEXTCDF-4](nextcdf4.md).
+[nxCDF](nxcdf.md).
 
-## NEXTCDF-4 SWMR reader requirements (v4.3.0 Sprint 1V5)
+## nxCDF SWMR reader requirements (v4.3.0 Sprint 1V5)
 
 Provide `NC_SWMR_READ` for `nc_open` and `nc_swmr_refresh(int ncid)` in
-`libncnextcdf4`, declared with full API documentation in installed `nep.h`.
+`libncnxcdf`, declared with full API documentation in installed `nxcdf.h`.
 Open read-only with HDF5 SWMR reader flags, requiring a superblock v3 file —
 native and `NC_NETCDF4_MODEL` both qualify. Reject `NC_WRITE`, classic model,
 create-mode use and MPI/parallel sessions. Refresh calls `H5Drefresh` on all
@@ -77,6 +88,61 @@ variable and dimension-scale datasets and updates cached `nc_inq_dimlen`
 lengths. Support multiple independent readers and either close order.
 Separate-process NEP-reader tests run in existing normal/sanitizer/coverage
 full suites. No build-option, dependency or package-layout change.
+
+## nxCDF external reference requirements (v4.3.0 Sprint 1V6)
+
+Provide `nc_ref_open_target(int ncid, const nc_std_ref_t *ref,
+int *target_ncidp)` in `libncnxcdf`, declared with full API documentation
+in installed `nxcdf.h`. It opens the file an external token points into as a
+caller-owned nxCDF session (`NC_NXCDF|NC_WRITE`); each call returns an
+independent session even for tokens into the same file, and token lifetime
+(`nc_ref_free`) is independent of the session's. The existing `nc_deref_*`
+calls resolve variables, groups, committed datatypes and attributes against
+the returned session, rejecting a session that is not the token's target
+file with `NC_EINVAL`. Datatype-attribute references return the owner
+`typeid` and attribute name only; their values are read through the raw HDF5
+API. Stored filenames must be absolute (relative → `NC_EINVAL`) and the
+target must be writable by the application, because HDF5 2.1.1 reopens
+external tokens read-write. Preserve the `H5T_STD_REF` on-disk format and
+resolve by HDF5 reference identity, not the stored path. Errors: in-file
+token → `NC_EINVAL`; a target that is not nxCDF-readable → `NC_ENOTNC4`;
+any failure leaves `*target_ncidp` at `-1`. While tokens live, HDF5 holds
+the target file open internally, so a plain `nc_open` on it may fail until
+`nc_ref_free`. Covered by `tst_nxcdf_ref_external` under the
+`nxcdf_ref` label in existing full suites. No build-option, dependency or
+package-layout change. Out of scope: read-only targets, relative/portable
+filenames and relocation, legacy reference datatypes, nested references,
+irregular selections, and parallel/SWMR/Fortran reference access. See
+[references](refs.md).
+
+## nxCDF remote reference requirements (v4.3.0 Sprint 1V7)
+
+Provide `nc_ref_open_remote(int ncid, const char *url, const char *path,
+int *target_ncidp, int *kindp, int *objidp, char *att_name,
+size_t att_name_size)` and `nc_ref_resolve(int ncid, const char *path,
+int *kindp, int *objidp, char *att_name, size_t att_name_size)` in
+`libncnxcdf`, declared with full API documentation in installed
+`nep.h`. Remote references are a stored `(URL, object path)` string
+convention — no HDF5 token and no reserved attribute names.
+`nc_ref_open_remote` opens the URL with `nc_open(NC_NOWRITE)` so any
+remote-capable NetCDF-C dispatch answers (DAP2, DAP4, NCZarr
+file/byte-range; `s3://` requires `NC_HAS_S3`), resolves the path, and
+returns a caller-owned upstream session per call; resolution failure
+closes the session and leaves `*target_ncidp` -1. `nc_ref_resolve`
+maps additional paths on the same session: `/`-separated group path,
+leaf resolved as variable, then group, then committed type, optional
+`#attname` suffix reported as `NC_REF_OBJ_ATT` with the attribute name
+(variable/group owner attributes verified; type-owner attributes are
+unverifiable and returned unchecked). All access is read-only; no
+constraint expressions, subsetting, caching or writes. The feature is
+gated on `NEP_ENABLE_REMOTE_REFS` (requires nxCDF and NetCDF-C
+with `NC_HAS_DAP2`, `NC_HAS_DAP4` or `NC_HAS_BYTERANGE`), emits
+`NEP_HAS_REMOTE_REFS`, and returns `NC_ENOTBUILT` when off. Covered by
+`tst_nxcdf_remote_ref` under the `nxcdf_ref` label — CI runs the
+storage and `NC_ENOTBUILT` paths; live URLs only via the
+`NEP_REMOTE_TEST_URL`/`NEP_REMOTE_TEST_PATH` environment variables,
+never in CI. Spack gains a `+remoterefs` variant gated `@4.3.0:` with
+`depends_on("netcdf-c+dap")`. See [references](refs.md).
 
 ## 2. Core Architecture
 
@@ -89,7 +155,7 @@ full suites. No build-option, dependency or package-layout change.
 
 ### 2.2 HDF5 Filter Plugin System
 - **Ownership**: LZ4/BZIP2 plugins and wrappers live in [nep-compress](https://github.com/captainkirk99/nep-compress)
-- **NEP**: NEXTCDF-4 retains generic HDF5 filter handling; NEP builds no compression plugin
+- **NEP**: nxCDF retains generic HDF5 filter handling; NEP builds no compression plugin
 
 ---
 
@@ -101,7 +167,7 @@ their `nf90_*` Fortran wrappers, compression tests, benchmarks and the
 [nep-compress](https://github.com/captainkirk99/nep-compress) in v4.2.0.
 Applications that used those APIs install nep-compress and update their
 include/module and link settings; file format compatibility is unchanged.
-NEP's NEXTCDF-4 backend still supports generic HDF5 filters through
+NEP's nxCDF backend still supports generic HDF5 filters through
 `nc_def_var_filter()` using plugins supplied by the environment.
 
 ---
@@ -171,7 +237,7 @@ spack install cdf
 - **In-repo recipe**: `conda/recipe/recipe.yaml` (v1 rattler-build format) builds the checkout; `conda/recipe/build.sh` passes the CMake options for the Conda package; local CMake builds are unchanged
 - **Staged copy**: `conda/make_staged_recipe.py` generates the staged-recipes recipe for the release tarball, so the two cannot drift; submission is tracked in `docs/conda-plan.md`
 - **Enabled features**: PDB, mmCIF, FITS, PDS4 and GeoTIFF (from the 4.3.0 package, with `geotiff`/`libtiff` host deps and `libncgeotiff` tests) readers, Fortran tests, and the `share/.ncrc` that registers the readers with conda-forge's `libnetcdf`
-- **Excluded**: DICOM, GRIB2, CDF and NEXTCDF-4 (need packages or versions conda-forge does not provide); Linux only
+- **Excluded**: DICOM, GRIB2, CDF and nxCDF (need packages or versions conda-forge does not provide); Linux only
 - **CI workflow**: `.github/workflows/conda.yml` builds and tests the recipe against conda-forge pinnings and lints the staged copy on every push and PR
 - **Publication**: staged-recipes PR #34309, updated in place; the old v3.0.0 submission was LZ4-only and has been superseded
 
@@ -276,7 +342,7 @@ GRIB2 (General Regularly-distributed Information in Binary form, Edition 2) supp
 ## 8. Example Programs (v3.5.1)
 
 ### 8.1 Overview
-Example programs exercising NEP features: the NEXTCDF-4 backend, the UDF format readers, and the disk-bound performance benchmarks. The generic NetCDF teaching examples (classic NetCDF, NetCDF-4, NcZarr, OPeNDAP, parallel I/O, and all Fortran versions) moved to the [NetCDF Developer's Handbook](https://github.com/captainkirk99/NetCDF_Developers_Handbook) repository in v4.3.0.
+Example programs exercising NEP features: the nxCDF backend, the UDF format readers, and the disk-bound performance benchmarks. The generic NetCDF teaching examples (classic NetCDF, NetCDF-4, NcZarr, OPeNDAP, parallel I/O, and all Fortran versions) moved to the [NetCDF Developer's Handbook](https://github.com/captainkirk99/NetCDF_Developers_Handbook) repository in v4.3.0.
 
 ### 8.2 Features
 - **Read and Write Operations**: Each example creates a NetCDF file and reads it back to demonstrate both operations
@@ -285,8 +351,8 @@ Example programs exercising NEP features: the NEXTCDF-4 backend, the UDF format 
 
 ### 8.3 Example Categories
 
-#### NEXTCDF-4 Examples (C)
-Located in `examples/nextcdf4/` (built when `-DNEP_ENABLE_NEXTCDF4=ON`):
+#### nxCDF Examples (C)
+Located in `examples/nxcdf/` (built when `-DNEP_ENABLE_NXCDF=ON`):
 - `bfloat16.c` / `float16.c` - Store real GDAS temperature data as `NC_BFLOAT16` / `NC_FLOAT16`
 - `make_bfloat16_sample.c` / `make_float16_sample.c` - Convert the GDAS sample to small-float files
 - `bfloat16_perf.c`, `bfloat16_io_perf.c`, `float16_perf.c`, `float16_io_perf.c`, `conversion_perf.c` - Size and I/O benchmarks with CSV output
@@ -348,7 +414,7 @@ Parallel I/O support enables NEP to build and run test programs with MPI for hig
 
 **CMake:**
 - `NEP_ENABLE_PARALLEL_TESTS=ON/OFF` - Enable parallel I/O test programs (default: OFF)
-- `NEP_ENABLE_NEXTCDF4_PARALLEL=ON/OFF` - Enable NEXTCDF-4 MPI-IO file access via `nc_create_par`/`nc_open_par` (default: OFF; requires `NEP_ENABLE_NEXTCDF4`, MPI, parallel HDF5 and `NC_HAS_PARALLEL4`; reports `NEP_HAS_NEXTCDF4_PARALLEL` in `nep_meta.h`)
+- `NEP_ENABLE_NXCDF_PARALLEL=ON/OFF` - Enable nxCDF MPI-IO file access via `nc_create_par`/`nc_open_par` (default: OFF; requires `NEP_ENABLE_NXCDF`, MPI, parallel HDF5 and `NC_HAS_PARALLEL4`; reports `NEP_HAS_NXCDF_PARALLEL` in `nep_meta.h`)
 - `MPIEXEC_EXECUTABLE=PATH` - Specify path to mpiexec/mpirun
 
 ### 9.3 Dependencies
@@ -440,8 +506,8 @@ Parallel I/O builds are tested in a separate CI workflow (`ci-parallel.yml`) wit
 ## 13. Dependencies
 
 ### 13.1 Core Dependencies
-- NetCDF-C v4.10.1+ (required; v4.10.2 or current main with the 64-slot UDF scheme for NEXTCDF-4)
-- HDF5 v1.14+ (required for format readers; NEXTCDF-4 requires HDF5 2.1.1)
+- NetCDF-C v4.10.1+ (required; v4.10.2 or current main with the 64-slot UDF scheme for nxCDF)
+- HDF5 v1.14+ (required for format readers; nxCDF requires HDF5 2.1.1)
 - CMake v3.19+ (build)
 
 ### 13.2 Optional Dependencies
@@ -663,20 +729,20 @@ reference results are measured with `-DCMAKE_BUILD_TYPE=RelWithDebInfo` (-O2).
 
 ---
 
-## 17. NEXTCDF-4 Backend (v4.0.0)
+## 17. nxCDF Backend (v4.0.0)
 
 ### 18.1 Overview
 
-NEXTCDF-4 is a clean-room rewrite of the NetCDF-4/HDF5 backend delivered as a NEP User Defined Format (UDF) expansion pack. It implements the full enhanced NetCDF-4 data model and adds new atomic types while leaving netcdf-c's built-in HDF5 backend unchanged. NEXTCDF-4 is experimental; feature coverage is incomplete and under active development.
+nxCDF is a clean-room rewrite of the NetCDF-4/HDF5 backend delivered as a NEP User Defined Format (UDF) expansion pack. It implements the full enhanced NetCDF-4 data model and adds new atomic types while leaving netcdf-c's built-in HDF5 backend unchanged. nxCDF is experimental; feature coverage is incomplete and under active development.
 
 ### 18.2 Features
 
-- **UDF Backend**: Registered on UDF slot 9 (`NC_UDF9`) with public alias `NC_NEXTCDF4`; selectable via `.ncrc` autoload.
+- **UDF Backend**: Registered on UDF slot 9 (`NC_UDF9`) with public alias `NC_NXCDF`; selectable via `.ncrc` autoload.
 - **File Lifecycle**: `nc_create`, `nc_open`, `nc_close`, and `nc_abort` for native, classic-model, and `NC_NETCDF4_MODEL` files.
 - **Core Metadata Model**: Dimensions, variables, global/variable attributes, groups, and user-defined types.
 - **Variable I/O and Dimension Scales**: `nc_put_vara`/`nc_get_vara`, `nc_put_var`/`nc_get_var`, `nc_put_var1`/`nc_get_var1`, and `nc_put_vars`/`nc_get_vars`; `nc_put_varm`/`nc_get_varm` are intentionally unimplemented.
 - **Storage Features**: Chunking, fill values, deflate+shuffle, Fletcher32, endianness, quantization, and generic HDF5 filters (`nc_def_var_filter`, including plugin filters such as bzip2 and zstd).
-- **Interoperability**: Open files written by NEXTCDF-4 and upstream `NC_NETCDF4` files with dimension-scale fallback discovery.
+- **Interoperability**: Open files written by nxCDF and upstream `NC_NETCDF4` files with dimension-scale fallback discovery.
 - **New Atomic Types**:
   - Small floating-point: `NC_FLOAT16`, `NC_BFLOAT16`, `NC_FLOAT8_E4M3`, `NC_FLOAT8_E5M2`, `NC_FLOAT6_E2M3`, `NC_FLOAT6_E3M2`, `NC_FLOAT4_E2M1`.
   - Complex: `NC_COMPLEX`, `NC_DOUBLECOMPLEX`.
@@ -685,8 +751,8 @@ NEXTCDF-4 is a clean-room rewrite of the NetCDF-4/HDF5 backend delivered as a NE
 
 ### 18.3 Selection and Compatibility
 
-- Files are selected explicitly with `NC_NEXTCDF4`; there is no magic-number dispatch because HDF5 files are owned by the built-in backend.
-- Native NEXTCDF-4 files use HDF5 Superblock v3.
+- Files are selected explicitly with `NC_NXCDF`; there is no magic-number dispatch because HDF5 files are owned by the built-in backend.
+- Native nxCDF files use HDF5 Superblock v3.
 - `NC_NETCDF4_MODEL` files use HDF5 Superblock v1 and remain readable by upstream netcdf-c linked against HDF5 1.10.x or later.
 - `NC_CLASSIC_MODEL` files use HDF5 Superblock v3 and enforce the NetCDF-3 data model.
 - New atomic types are forbidden in `NC_NETCDF4_MODEL` and `NC_CLASSIC_MODEL`.
@@ -695,7 +761,7 @@ NEXTCDF-4 is a clean-room rewrite of the NetCDF-4/HDF5 backend delivered as a NE
 
 **CMake:**
 ```bash
-cmake -B build -DNEP_ENABLE_NEXTCDF4=ON
+cmake -B build -DNEP_ENABLE_NXCDF=ON
 ```
 
 ### 18.5 Dependencies
@@ -705,22 +771,22 @@ cmake -B build -DNEP_ENABLE_NEXTCDF4=ON
 
 ### 18.6 Public API Additions
 
-- Format-selection flag: `NC_NEXTCDF4`.
+- Format-selection flag: `NC_NXCDF`.
 - Model flag: `NC_NETCDF4_MODEL`.
 - New atomic `nc_type` constants: `NC_FLOAT16`, `NC_BFLOAT16`, `NC_FLOAT8_E4M3`, `NC_FLOAT8_E5M2`, `NC_FLOAT6_E2M3`, `NC_FLOAT6_E3M2`, `NC_FLOAT4_E2M1`, `NC_COMPLEX`, `NC_DOUBLECOMPLEX`, `NC_BITFIELD8`, `NC_BITFIELD16`, `NC_BITFIELD32`, `NC_BITFIELD64`, and `NC_STD_REF`.
-- Reference functions: `nc_ref_object`, `nc_ref_region`, `nc_ref_attr` (plus `nc_ref_*_ext` external-file variants), `nc_deref_object`, `nc_deref_region`, `nc_deref_attr`, `nc_ref_get_type`, `nc_ref_get_file_name`, `nc_ref_get_obj_name`, and `nc_ref_free`.
+- Reference functions: `nc_ref_object`, `nc_ref_region`, `nc_ref_attr` (plus `nc_ref_*_ext` external-file variants), `nc_deref_object`, `nc_deref_region`, `nc_deref_attr`, `nc_ref_open_target`, `nc_ref_get_type`, `nc_ref_get_file_name`, `nc_ref_get_obj_name`, and `nc_ref_free`; plus remote-reference functions `nc_ref_open_remote` and `nc_ref_resolve` (gated on `NEP_ENABLE_REMOTE_REFS`).
 - bfloat16 I/O functions: `nc_get_var_bfloat16`, `nc_put_var_bfloat16`, `nc_get_var1_bfloat16`, `nc_put_var1_bfloat16`, `nc_get_vara_bfloat16`, `nc_put_vara_bfloat16`, `nc_get_vars_bfloat16`, `nc_put_vars_bfloat16`, and the `nc_bfloat16_t` memory type.
 - float16 I/O functions: `nc_get_var_float16`, `nc_put_var_float16`, `nc_get_var1_float16`, `nc_put_var1_float16`, `nc_get_vara_float16`, `nc_put_vara_float16`, `nc_get_vars_float16`, `nc_put_vars_float16`, and the `nc_float16_t` memory type (`_Float16` where the compiler supports it, `NEP_HAVE_NATIVE_FLOAT16`).
 
 ### 18.7 Known Limitations
 
-- `NC_NEXTCDF4` remains an explicit selection; there is no magic-number dispatch for HDF5 files.
+- `NC_NXCDF` remains an explicit selection; there is no magic-number dispatch for HDF5 files.
 - `nc_put_varm`/`nc_get_varm` are not implemented.
 - Typed calls on FP8/FP6/FP4 variables, and integer/text/string typed calls on any small float, return `NC_EBADTYPE` (`NC_ECHAR` for text).
 - Conversion engines can produce different exceptional output values; `NC_ERANGE` reports completed conversion, not transactional rejection (#381).
-- Object and region reference types round-trip as opaque tokens.
-- Fortran bindings are limited to the `nep_nextcdf4` module (initialization, constants, float16/bfloat16 I/O); general enhanced-type value wrappers are deferred.
-- Tools (`nextcopy`, `nextdump`), memory-image files remain deferred. Native serial SWMR writers and readers are supported (`NC_SWMR_WRITE`/`nc_start_swmr_write`/`nc_swmr_flush`; `NC_SWMR_READ`/`nc_swmr_refresh`). With `NEP_ENABLE_NEXTCDF4_PARALLEL`, `nc_create_par`/`nc_open_par` and `nc_var_par_access` support fixed-size parallel data I/O. Preferences start/reset independent, filters defined in parallel force collective mode, and reopened filtered variables need explicit collective selection before filtered writes (independent filtered reads are allowed, matching upstream's HDF5 rule). Collective calls include empty ranks; collective unlimited growth negotiates maximum extents, while independent growth returns `NC_ECANTEXTEND`. Dynamic/string/reference variable transfers return `NC_ENOTBUILT`; serial enhanced-type support is unchanged. Preserve rank-local completed-I/O `NC_ERANGE`, matching collective call order and existing build/packaging contracts. Four-rank correctness tests run in the Open MPI parallel CI job and the dedicated MPICH `ci-parallel-mpich` job; the `nextcdf4_parallel` label includes the eight ported upstream `nc_test4` parallel tests in both native and `NC_NETCDF4_MODEL` modes, a bidirectional interchange test, and an external-plugin (zstd, bzip2 when installed) parallel test via `HDF5_PLUGIN_PATH`. A disk-bound four-rank collective benchmark (`examples/nextcdf4/parallel_perf.c`, `NEP_ENABLE_BENCHMARKS`) ships committed reference artifacts.
+- Object, region, and attribute references round-trip as opaque tokens; external-file targets resolve only through `nc_ref_open_target` (absolute, writable targets) and cannot be followed implicitly by `nc_deref_*`.
+- Fortran bindings are limited to the `nep_nxcdf` module (initialization, constants, float16/bfloat16 I/O); general enhanced-type value wrappers are deferred.
+- Tools (`nextcopy`, `nextdump`), memory-image files remain deferred. Native serial SWMR writers and readers are supported (`NC_SWMR_WRITE`/`nc_start_swmr_write`/`nc_swmr_flush`; `NC_SWMR_READ`/`nc_swmr_refresh`). With `NEP_ENABLE_NXCDF_PARALLEL`, `nc_create_par`/`nc_open_par` and `nc_var_par_access` support fixed-size parallel data I/O. Preferences start/reset independent, filters defined in parallel force collective mode, and reopened filtered variables need explicit collective selection before filtered writes (independent filtered reads are allowed, matching upstream's HDF5 rule). Collective calls include empty ranks; collective unlimited growth negotiates maximum extents, while independent growth returns `NC_ECANTEXTEND`. Dynamic/string/reference variable transfers return `NC_ENOTBUILT`; serial enhanced-type support is unchanged. Preserve rank-local completed-I/O `NC_ERANGE`, matching collective call order and existing build/packaging contracts. Four-rank correctness tests run in the Open MPI parallel CI job and the dedicated MPICH `ci-parallel-mpich` job; the `nxcdf_parallel` label includes the eight ported upstream `nc_test4` parallel tests in both native and `NC_NETCDF4_MODEL` modes, a bidirectional interchange test, and an external-plugin (zstd, bzip2 when installed) parallel test via `HDF5_PLUGIN_PATH`. A disk-bound four-rank collective benchmark (`examples/nxcdf/parallel_perf.c`, `NEP_ENABLE_BENCHMARKS`) ships committed reference artifacts.
 
 ---
 
@@ -763,10 +829,10 @@ library dependency.
 - **v3.0.0** (July 2026): DICOM reader via UDF6 with uncompressed single-frame, JPEG Baseline, and multi-frame pixel-data support
 - **v3.3.0**: Legacy PDB reader via UDF7
 - **v3.4.0**: PDBx/mmCIF reader via UDF8
-- **v4.0.0** (Aug 2026): NEXTCDF-4 optional NetCDF-4/HDF5 backend (UDF9) with full enhanced data model and new atomic types
-- **v4.1.0**: NEXTCDF-4 documentation suite and NEP logging; satellite-mission examples moved out of tree
+- **v4.0.0** (Aug 2026): nxCDF optional NetCDF-4/HDF5 backend (UDF9) with full enhanced data model and new atomic types
+- **v4.1.0**: nxCDF documentation suite and NEP logging; satellite-mission examples moved out of tree
 - **v4.2.0**: LZ4/BZIP2 compression moved to nep-compress; first conda-forge package (PDB, mmCIF, FITS, PDS4 readers)
-- **v4.3.0** (in development): NEXTCDF-4 maturation — strings and full user-type nesting, 16-bit float typed I/O and conversion engine, `NC_STD_REF` references, generic HDF5 filters, provenance attributes, fill/cache/group-rename, `nep_nextcdf4` Fortran module; CMake >= 3.19 with improved HDF5 detection; GeoTIFF in the conda package; CI code-coverage job
+- **v4.3.0** (in development): nxCDF maturation — strings and full user-type nesting, 16-bit float typed I/O and conversion engine, `NC_STD_REF` references, generic HDF5 filters, provenance attributes, fill/cache/group-rename, `nep_nxcdf` Fortran module; CMake >= 3.19 with improved HDF5 detection; GeoTIFF in the conda package; CI code-coverage job
 
 ---
 

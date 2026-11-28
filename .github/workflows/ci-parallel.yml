@@ -1,9 +1,9 @@
 # GitHub Actions CI workflow for building and testing NEP with MPI compiler wrappers.
 #
 # Builds parallel HDF5, NetCDF-C (main, 64-slot UDF scheme) and
-# NetCDF-Fortran with OpenMPI, then builds NEP with the NEXTCDF-4
+# NetCDF-Fortran with OpenMPI, then builds NEP with the nxCDF
 # backend and its MPI-IO parallel support and runs the full test
-# suite, including the mpiexec NEXTCDF-4 parallel tests.
+# suite, including the mpiexec nxCDF parallel tests.
 #
 # Edward Hartnett, Intelligent Data Design, Inc., May 2026
 name: ci_parallel
@@ -47,7 +47,7 @@ jobs:
       # Parallel builds require HDF5 and NetCDF-C built with MPI and parallel
       # support enabled. These use separate cache keys from ci.yml because the
       # build flags differ (-DHDF5_ENABLE_PARALLEL=ON, NETCDF_ENABLE_PARALLEL4).
-      # NetCDF-C is built from main for the 64-slot UDF scheme NEXTCDF-4 needs.
+      # NetCDF-C is built from main for the 64-slot UDF scheme nxCDF needs.
 
       - name: Cache HDF5 parallel install
         id: cache-hdf5
@@ -138,8 +138,8 @@ jobs:
             -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/hdf5-install;$GITHUB_WORKSPACE/netcdf-c-install;$GITHUB_WORKSPACE/netcdf-fortran-install" \
             -DNEP_ENABLE_FORTRAN=ON \
             -DNEP_ENABLE_PARALLEL_TESTS=ON \
-            -DNEP_ENABLE_NEXTCDF4=ON \
-            -DNEP_ENABLE_NEXTCDF4_PARALLEL=ON \
+            -DNEP_ENABLE_NXCDF=ON \
+            -DNEP_ENABLE_NXCDF_PARALLEL=ON \
             -DNEP_ENABLE_GRIB2=OFF \
             -DNEP_ENABLE_CDF=OFF \
             -DNEP_ENABLE_GEOTIFF=OFF \
@@ -166,7 +166,7 @@ jobs:
           # Open MPI oversubscribes the four-rank tests.
           export OMPI_MCA_rmaps_base_oversubscribe=1
           export PRTE_MCA_rmaps_default_mapping_policy=:oversubscribe
-          ctest --test-dir "$GITHUB_WORKSPACE/build" -L nextcdf4_parallel --output-on-failure
+          ctest --test-dir "$GITHUB_WORKSPACE/build" -L nxcdf_parallel --output-on-failure
           ctest --verbose
 
       # --- Summary ---

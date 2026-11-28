@@ -1,9 +1,9 @@
-# GitHub Actions CI workflow for NEXTCDF-4 parallel tests under MPICH.
+# GitHub Actions CI workflow for nxCDF parallel tests under MPICH.
 #
 # ci-parallel.yml certifies the Open MPI stack; this job adds MPI
 # implementation coverage by building a separate cached dependency
 # stack — MPICH + parallel HDF5 2.1.1 + NetCDF-C main — and running
-# only the `nextcdf4_parallel` CTest label (the port matrix, the
+# only the `nxcdf_parallel` CTest label (the port matrix, the
 # interchange test and the external-plugin test), keeping the extra
 # runtime bounded.
 #
@@ -115,8 +115,8 @@ jobs:
             -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/hdf5-mpich-install;$GITHUB_WORKSPACE/netcdf-c-mpich-install" \
             -DNEP_ENABLE_FORTRAN=OFF \
             -DNEP_ENABLE_PARALLEL_TESTS=ON \
-            -DNEP_ENABLE_NEXTCDF4=ON \
-            -DNEP_ENABLE_NEXTCDF4_PARALLEL=ON \
+            -DNEP_ENABLE_NXCDF=ON \
+            -DNEP_ENABLE_NXCDF_PARALLEL=ON \
             -DNEP_ENABLE_GRIB2=OFF \
             -DNEP_ENABLE_CDF=OFF \
             -DNEP_ENABLE_GEOTIFF=OFF \
@@ -131,14 +131,14 @@ jobs:
           export LD_LIBRARY_PATH="$GITHUB_WORKSPACE/hdf5-mpich-install/lib:$GITHUB_WORKSPACE/netcdf-c-mpich-install/lib:$LD_LIBRARY_PATH"
           make -j$(nproc)
 
-      # Bounded coverage: only the NEXTCDF-4 parallel label — the eight
+      # Bounded coverage: only the nxCDF parallel label — the eight
       # ported upstream tests in both modes, the 1V1/1V2 semantics
       # tests, the interchange test and the plugin test.
       - name: Test (CMake)
         working-directory: build
         run: |
           export LD_LIBRARY_PATH="$GITHUB_WORKSPACE/hdf5-mpich-install/lib:$GITHUB_WORKSPACE/netcdf-c-mpich-install/lib:$LD_LIBRARY_PATH"
-          ctest --test-dir "$GITHUB_WORKSPACE/build" -L nextcdf4_parallel --output-on-failure
+          ctest --test-dir "$GITHUB_WORKSPACE/build" -L nxcdf_parallel --output-on-failure
 
       - name: Summary
         if: always()

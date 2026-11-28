@@ -217,7 +217,7 @@ Two mechanisms exist:
    - `_Netcdf4Coordinates` on a variable stores the list of `dimids` for that variable, avoiding full dimscale traversal.
    - `_Netcdf4Dimid` on a dimension scale stores the dimension's `dimid`.
 
-When opening a file, `libhdf5` first checks `_Netcdf4Coordinates`; if it is absent, it falls back to dimscale matching. When writing, modern netcdf-c (and NEXTCDF-4) writes both the dimension scales and the hidden attributes for fast reopens.
+When opening a file, `libhdf5` first checks `_Netcdf4Coordinates`; if it is absent, it falls back to dimscale matching. When writing, modern netcdf-c (and nxCDF) writes both the dimension scales and the hidden attributes for fast reopens.
 
 ### libnczarr/ - Zarr Storage
 
@@ -391,7 +391,7 @@ int my_plugin_init(void) {
 - Integration with legacy systems
 
 **Upstream Status Note**:
-The expanded 64-slot UDF system and `.ncrc` autoloading described here are being upstreamed to netcdf-c. Some of these capabilities are already present in the netcdf-c main branch, while others are still in the associated PR/branch. For NEP and NEXTCDF-4, assume the full UDF rewrite is present in the netcdf-c main branch before NEXTCDF-4 development begins.
+The expanded 64-slot UDF system and `.ncrc` autoloading described here are being upstreamed to netcdf-c. Some of these capabilities are already present in the netcdf-c main branch, while others are still in the associated PR/branch. For NEP and nxCDF, assume the full UDF rewrite is present in the netcdf-c main branch before nxCDF development begins.
 
 ## Common Patterns
 

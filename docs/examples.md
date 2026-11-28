@@ -1,18 +1,18 @@
 # NEP Example Programs
 
-NEP's example programs exercise NEP features: the NEXTCDF-4 backend, the UDF format readers, and the disk-bound performance benchmarks.
+NEP's example programs exercise NEP features: the nxCDF backend, the UDF format readers, and the disk-bound performance benchmarks.
 
 The generic NetCDF teaching examples — classic NetCDF, NetCDF-4, NcZarr, OPeNDAP remote access, parallel I/O, and all Fortran versions — moved to the [NetCDF Developer's Handbook](https://github.com/captainkirk99/NetCDF_Developers_Handbook) repository in v4.3.0, where they are maintained as companion code for *[The NetCDF Developer's Handbook: The Authoritative Guide to Writing High-Performance Programs for Scientific Data Management, Second Edition](https://www.amazon.com/dp/B0H7Q1Z75L)*.
 
 See `examples/README.md` for build instructions and usage details.
 
-## NEXTCDF-4 (`examples/nextcdf4/`)
+## nxCDF (`examples/nxcdf/`)
 
-Built when NEXTCDF-4 is enabled (`-DNEP_ENABLE_NEXTCDF4=ON`).
+Built when nxCDF is enabled (`-DNEP_ENABLE_NXCDF=ON`).
 
 - `bfloat16.c` — Store real GDAS temperature data as `NC_BFLOAT16` with the `nc_*_bfloat16()` functions
 - `float16.c` — Store real GDAS temperature data as `NC_FLOAT16` with the `nc_*_float16()` functions
-- `make_bfloat16_sample.c` / `make_float16_sample.c` — Convert the GDAS sample to NEXTCDF-4 small-float files (driven by `make_*_sample.sh`)
+- `make_bfloat16_sample.c` / `make_float16_sample.c` — Convert the GDAS sample to nxCDF small-float files (driven by `make_*_sample.sh`)
 - `bfloat16_perf.c` / `float16_perf.c` — float32 vs 16-bit float size and I/O benchmarks, CSV output
 - `bfloat16_io_perf.c` / `float16_io_perf.c` — Write/read benchmarks with data already in 16-bit floats (no conversion)
 - `conversion_perf.c` — Standard numeric conversion and quantized writes benchmark, CSV output

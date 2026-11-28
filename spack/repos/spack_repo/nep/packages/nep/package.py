@@ -11,7 +11,7 @@ from spack.package import *
 
 class Nep(CMakePackage):
     """NEP (NetCDF Expansion Pack) provides format readers and the
-    NEXTCDF-4 backend through the NetCDF User Defined Format API.
+    nxCDF backend through the NetCDF User Defined Format API.
     Compression filters are provided separately by nep-compress."""
 
     homepage = "https://github.com/Intelligent-Data-Design-Inc/NEP"
@@ -48,7 +48,13 @@ class Nep(CMakePackage):
         default=False,
         description="Enable PDBx/mmCIF reader support (no external library required)",
     )
-    variant("nextcdf4", default=False, description="Enable the NEXTCDF-4 UDF backend")
+    variant("nxcdf", default=False, description="Enable the nxCDF UDF backend")
+    variant(
+        "remoterefs",
+        default=False,
+        description="Enable remote (DAP/NCZarr URL) reference resolution",
+        when="@4.3.0:",
+    )
     variant(
         "parallel",
         default=False,
@@ -66,15 +72,20 @@ class Nep(CMakePackage):
     depends_on("netcdf-c +mpi", when="+parallel", type=("build", "link"))
     depends_on("hdf5@1.14:+hl~mpi", when="~parallel", type=("build", "link"))
     depends_on("hdf5@1.14:+hl+mpi", when="+parallel", type=("build", "link"))
-    # NEXTCDF-4 uses the HDF5 2.1 small floating-point and complex types.
-    depends_on("hdf5@2.1.1:", when="+nextcdf4", type=("build", "link"))
-    # NEXTCDF-4 requires the 64-slot netcdf-c UDF scheme: the 10-slot
+    # nxCDF uses the HDF5 2.1 small floating-point and complex types.
+    depends_on("hdf5@2.1.1:", when="+nxcdf", type=("build", "link"))
+    # nxCDF requires the 64-slot netcdf-c UDF scheme: the 10-slot
     # headers use different UDF flag values and abort in
     # NC_reclaim_data for slots >= 2.
-    depends_on("netcdf-c@4.10.2:", when="+nextcdf4 @4.3.0:", type=("build", "link"))
+    depends_on("netcdf-c@4.10.2:", when="+nxcdf @4.3.0:", type=("build", "link"))
+    # Remote references delegate the remote open to nc_open(); any
+    # remote-capable netcdf-c dispatch satisfies them — DAP is the
+    # primary use case, netcdf-c+nczarr also works.
+    depends_on("netcdf-c+dap", when="+remoterefs", type=("build", "link"))
+    conflicts("+remoterefs", when="~nxcdf", msg="+remoterefs requires +nxcdf")
     depends_on("netcdf-fortran", when="+fortran", type=("build", "link"))
-    depends_on("netcdf-fortran@4.6.2:", when="@4.3.0: +fortran +nextcdf4", type=("build", "link"))
-    depends_on("netcdf-fortran@4.6.2:", when="@main +fortran +nextcdf4", type=("build", "link"))
+    depends_on("netcdf-fortran@4.6.2:", when="@4.3.0: +fortran +nxcdf", type=("build", "link"))
+    depends_on("netcdf-fortran@4.6.2:", when="@main +fortran +nxcdf", type=("build", "link"))
     depends_on("cfitsio", when="+fits", type=("build", "link"))
     depends_on("libgeotiff", when="+geotiff", type=("build", "link"))
     depends_on("g2c", when="+grib2", type=("build", "link"))
@@ -101,20 +112,27 @@ class Nep(CMakePackage):
             self.define_from_variant("NEP_ENABLE_PDS4", "pds4"),
             self.define_from_variant("NEP_ENABLE_PDB", "pdb"),
             self.define_from_variant("NEP_ENABLE_MMCIF", "mmcif"),
-            self.define_from_variant("NEP_ENABLE_NEXTCDF4", "nextcdf4"),
+            self.define_from_variant("NEP_ENABLE_NXCDF", "nxcdf"),
             self.define("NEP_ENABLE_DICOM", False),
             self.define("NEP_ENABLE_CDF", False),
             self.define_from_variant("NEP_ENABLE_PARALLEL_TESTS", "parallel"),
             self.define_from_variant("NEP_BUILD_EXAMPLES", "examples"),
             self.define_from_variant("NEP_ENABLE_BENCHMARKS", "benchmarks"),
         ]
-        # NEP_ENABLE_NEXTCDF4_PARALLEL exists from 4.3.0; +nextcdf4+parallel
+        # NEP_ENABLE_NXCDF_PARALLEL exists from 4.3.0; +nxcdf+parallel
         # already concretizes ^hdf5@2.1.1:+hl+mpi and ^netcdf-c+mpi.
         if self.spec.satisfies("@4.3.0:") or self.spec.satisfies("@main"):
             args.append(
                 self.define(
-                    "NEP_ENABLE_NEXTCDF4_PARALLEL",
-                    self.spec.satisfies("+nextcdf4+parallel"),
+                    "NEP_ENABLE_NXCDF_PARALLEL",
+                    self.spec.satisfies("+nxcdf+parallel"),
+                )
+            )
+            # NEP_ENABLE_REMOTE_REFS exists from 4.3.0.
+            args.append(
+                self.define(
+                    "NEP_ENABLE_REMOTE_REFS",
+                    self.spec.satisfies("+remoterefs"),
                 )
             )
         if self.spec.satisfies("@:4.2.0"):
@@ -144,7 +162,7 @@ class Nep(CMakePackage):
             "fits": "libncfits.so",
             "pdb": "libncpdb.so",
             "mmcif": "libncmmcif.so",
-            "nextcdf4": "libncnextcdf4.so",
+            "nxcdf": "libncnxcdf.so",
         }
         any_reader = False
         for variant_name, lib_name in reader_libs.items():
@@ -155,6 +173,6 @@ class Nep(CMakePackage):
             assert os.path.exists(join_path(self.prefix.share, ".ncrc"))
         if (
             self.spec.satisfies("@main") or self.spec.satisfies("@4.3.0:")
-        ) and self.spec.satisfies("+fortran +nextcdf4"):
-            assert os.path.exists(join_path(self.prefix.lib, "libnepnextcdf4f.so"))
-            assert os.path.exists(join_path(self.prefix.include, "nep", "nep_nextcdf4.mod"))
+        ) and self.spec.satisfies("+fortran +nxcdf"):
+            assert os.path.exists(join_path(self.prefix.lib, "libnepnxcdff.so"))
+            assert os.path.exists(join_path(self.prefix.include, "nep", "nep_nxcdf.mod"))

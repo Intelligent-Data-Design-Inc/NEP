@@ -18,7 +18,7 @@ cmake -S . -B build -G Ninja ${CMAKE_ARGS} \
   -DNEP_ENABLE_GRIB2=OFF \
   -DNEP_ENABLE_CDF=OFF \
   -DNEP_ENABLE_DICOM=OFF \
-  -DNEP_ENABLE_NEXTCDF4=OFF
+  -DNEP_ENABLE_NXCDF=OFF
 cmake --build build --parallel "${CPU_COUNT}"
 ctest --test-dir build --output-on-failure --no-tests=error --parallel "${CPU_COUNT}"
 cmake --install build

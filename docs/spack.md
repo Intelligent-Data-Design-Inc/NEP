@@ -35,8 +35,8 @@ Spack `libgeotiff` package does not install).
 # All Spack-supported format readers
 spack install nep+geotiff+grib2+fits+pds4+pdb+mmcif
 
-# NEXTCDF-4 UDF backend
-spack install nep+nextcdf4
+# nxCDF UDF backend
+spack install nep+nxcdf
 ```
 
 The CDF and DICOM readers are not available through Spack: there is no
@@ -46,11 +46,11 @@ and no `gdcm` package for the DICOM dependencies. The recipe keeps the
 
 ### Fortran Bindings and Format Tests
 
-On `main` and releases >=4.3.0, `+fortran+nextcdf4` also installs
-`lib/libnepnextcdf4f.so` and `include/nep/nep_nextcdf4.mod`, exported as
-`NEP::nepnextcdf4f`. This combination requires NetCDF-Fortran >=4.6.2; no new
+On `main` and releases >=4.3.0, `+fortran+nxcdf` also installs
+`lib/libnepnxcdff.so` and `include/nep/nep_nxcdf.mod`, exported as
+`NEP::nepnxcdff`. This combination requires NetCDF-Fortran >=4.6.2; no new
 variant or plugin directory is needed. Reader-only builds and 4.2.0 retain their
-previous dependency/install contract. See [NEXTCDF-4 Fortran](nextcdf4_fortran.md).
+previous dependency/install contract. See [nxCDF Fortran](nxcdf_fortran.md).
 The overlay's dependency/install-check changes ship upstream in Sprint 2's next
 version-bump PR, following “Updating the upstream PR” below.
 ```bash
