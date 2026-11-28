@@ -13,7 +13,7 @@ changes:
 - **Medical**: DICOM imaging
 - **Bio**: legacy PDB and PDBx/mmCIF macromolecular structures
 
-NEP also provides **nxCDF**, an experimental, backward-compatible
+NEP also provides **nxCDF**, a backward-compatible
 drop-in replacement for the netCDF-4/HDF5 backend. nxCDF adds 16-bit
 floating-point types, HDF5 reference types, the latest HDF5 superblock
 support, and performance improvements, while its compatibility modes
@@ -58,7 +58,7 @@ LZ4/BZIP2 compression lives in [nep-compress](https://github.com/captainkirk99/n
 **A:** NEP addresses key challenges in scientific data management:
 1. **Format fragmentation**: Scientists must convert between NetCDF, CDF, GeoTIFF, GRIB2, FITS, and PDS4 formats
 2. **Complex workflows**: Multiple tools required for different scientific data formats
-3. **Backend limitations**: nxCDF (experimental) extends type and metadata support
+3. **Backend limitations**: nxCDF extends type and metadata support
 
 ### Technical Questions
 
@@ -214,7 +214,7 @@ nc_get_vara_float(grpid, varid, start, count, data);
 - LZ4/BZIP2 compression performance benchmarks are maintained by nep-compress.
 
 #### Q: Does NEP support parallel I/O?
-**A:** NEP has MPI test programs using upstream NetCDF (`NEP_ENABLE_PARALLEL_TESTS`); the parallel I/O example programs moved to the NetCDF Developer's Handbook repository in v4.3.0. The experimental nxCDF backend gained file-level parallel I/O in v4.3.0: with `-DNEP_ENABLE_NXCDF_PARALLEL=ON` (MPI + parallel HDF5 + parallel NetCDF-C), `nc_create_par`/`nc_open_par` work on nxCDF files via the MPI-IO driver — `nc_create_par` takes `NC_NXCDF|NC_NETCDF4`, `nc_open_par` takes bare `NC_NXCDF`. `nc_var_par_access` selects independent (default) or collective data transfers per variable. All ranks participate in collective transfers, even with zero elements; unlimited growth requires collective access (`NC_ECANTEXTEND` for independent growth). Filters defined in parallel force collective access; after reopening, select collective access explicitly before filtered writes (independent filtered reads are permitted, matching upstream). Fixed-size types, including small floats and fixed-size user types, are supported; parallel string/dynamic/reference variable I/O returns `NC_ENOTBUILT`. Four-rank CI covers both Open MPI (`ci-parallel.yml`) and MPICH (`ci-parallel-mpich.yml`, running the `nxcdf_parallel` label — eight ported upstream `nc_test4` parallel tests in two modes plus interchange and external-plugin tests); the deprecated `NC_MPIIO`/`NC_MPIPOSIX` flags remain rejected. Memory-image files and sharing modes are unsupported; native serial SWMR writers and readers are supported separately (not on MPI-IO sessions); memory/sharing flags are rejected rather than silently ignored.
+**A:** NEP has MPI test programs using upstream NetCDF (`NEP_ENABLE_PARALLEL_TESTS`); the parallel I/O example programs moved to the NetCDF Developer's Handbook repository in v4.3.0. The nxCDF backend gained file-level parallel I/O in v4.3.0: with `-DNEP_ENABLE_NXCDF_PARALLEL=ON` (MPI + parallel HDF5 + parallel NetCDF-C), `nc_create_par`/`nc_open_par` work on nxCDF files via the MPI-IO driver — `nc_create_par` takes `NC_NXCDF|NC_NETCDF4`, `nc_open_par` takes bare `NC_NXCDF`. `nc_var_par_access` selects independent (default) or collective data transfers per variable. All ranks participate in collective transfers, even with zero elements; unlimited growth requires collective access (`NC_ECANTEXTEND` for independent growth). Filters defined in parallel force collective access; after reopening, select collective access explicitly before filtered writes (independent filtered reads are permitted, matching upstream). Fixed-size types, including small floats and fixed-size user types, are supported; parallel string/dynamic/reference variable I/O returns `NC_ENOTBUILT`. Four-rank CI covers both Open MPI (`ci-parallel.yml`) and MPICH (`ci-parallel-mpich.yml`, running the `nxcdf_parallel` label — eight ported upstream `nc_test4` parallel tests in two modes plus interchange and external-plugin tests); the deprecated `NC_MPIIO`/`NC_MPIPOSIX` flags remain rejected. Memory-image files and sharing modes are unsupported; native serial SWMR writers and readers are supported separately (not on MPI-IO sessions); memory/sharing flags are rejected rather than silently ignored.
 
 #### Q: Can one nxCDF writer publish to live readers?
 **A:** Native serial writers can request `NC_SWMR_WRITE` at create/open or call
@@ -273,7 +273,7 @@ supply them. See [nxCDF Fortran](nxcdf_fortran.md) for linkage and an example.
 #### Q: What is the current version?
 **A:** NEP v4.3.0 is in development (release tag pending), providing:
 - Format readers for NASA CDF (UDF4), FITS (UDF3), PDS4 (UDF5), GeoTIFF (UDF0/UDF1), GRIB2 (UDF2), DICOM (UDF6), legacy PDB (UDF7) and PDBx/mmCIF (UDF8)
-- The experimental nxCDF backend (UDF9): full enhanced data model including strings and nested user types, 16-bit floats with NEP round-to-nearest-even conversion and typed `nc_*_float16`/`nc_*_bfloat16` APIs, `NC_STD_REF` reference types, generic `nc_def_var_filter` HDF5 filter support, provenance attributes, `nc_set_fill`/chunk-cache/group-rename support, `NC_NETCDF4_MODEL` and `NC_CLASSIC_MODEL` compatibility modes, and the optional `nep_nxcdf` Fortran module
+- The nxCDF backend (UDF9): full enhanced data model including strings and nested user types, 16-bit floats with NEP round-to-nearest-even conversion and typed `nc_*_float16`/`nc_*_bfloat16` APIs, `NC_STD_REF` reference types, generic `nc_def_var_filter` HDF5 filter support, provenance attributes, `nc_set_fill`/chunk-cache/group-rename support, `NC_NETCDF4_MODEL` and `NC_CLASSIC_MODEL` compatibility modes, and the optional `nep_nxcdf` Fortran module
 - CMake >= 3.19 with improved HDF5 detection; Spack and conda-forge packaging
 - LZ4/BZIP2 compression via the separate nep-compress project
 - Comprehensive documentation, CI testing (including sanitizer and coverage jobs), and example programs.
@@ -294,7 +294,7 @@ All formats accessible through the standard NetCDF API.
 #### Q: How stable is NEP?
 **A:** NEP is production-ready and thoroughly tested:
 - **Format readers**: stable across v1.x–v4.x releases
-- **nxCDF**: experimental in v4.3.0 — functional for the enhanced data model, but some upstream edge cases remain unimplemented. Optional fixed-size MPI-IO and native serial SWMR writers are supported; memory modes, SWMR on MPI-IO and NEP SWMR reader refresh remain unsupported
+- **nxCDF**: functional for the enhanced data model, but some upstream edge cases remain unimplemented. Optional fixed-size MPI-IO and native serial SWMR writers are supported; memory modes, SWMR on MPI-IO and NEP SWMR reader refresh remain unsupported
 - **v4.2.0** moved LZ4/BZIP2 APIs and plugins to nep-compress; applications using those APIs must update their build configuration
 - **Breaking change notes**: v2.2.0 changed GeoTIFF/GRIB2/FITS defaults from ON to OFF; v4.3.0 removed the deprecated `NC_REF_OBJECT`/`NC_REF_REGION` constants in favor of `NC_STD_REF`
 - **Comprehensive testing**: Extensive test suites and CI validation (ci.yml, ci-fits.yml, ci-formats.yml, ci-parallel.yml, ci-parallel-mpich.yml, nxcdf.yml with normal, sanitizer and coverage jobs)

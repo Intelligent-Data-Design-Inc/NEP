@@ -3,8 +3,8 @@
 Author: Edward Hartnett, Intelligent Data Design, Inc.
 
 Starting with v4.3.0, `use nep_nxcdf` supplies explicit backend initialization,
-mode/type constants and binary16/bfloat16 bit-buffer I/O. nxCDF remains
-experimental. This module is separate from NetCDF-Fortran's `netcdf` module and
+mode/type constants and binary16/bfloat16 bit-buffer I/O.
+This module is separate from NetCDF-Fortran's `netcdf` module and
 from the retired NEP compression module `nep`; compression users still use
 `nep_compress` from nep-compress.
 

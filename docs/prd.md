@@ -733,7 +733,7 @@ reference results are measured with `-DCMAKE_BUILD_TYPE=RelWithDebInfo` (-O2).
 
 ### 18.1 Overview
 
-nxCDF is a clean-room rewrite of the NetCDF-4/HDF5 backend delivered as a NEP User Defined Format (UDF) expansion pack. It implements the full enhanced NetCDF-4 data model and adds new atomic types while leaving netcdf-c's built-in HDF5 backend unchanged. nxCDF is experimental; feature coverage is incomplete and under active development.
+nxCDF is a clean-room rewrite of the NetCDF-4/HDF5 backend delivered as a NEP User Defined Format (UDF) expansion pack. It implements the full enhanced NetCDF-4 data model and adds new atomic types while leaving netcdf-c's built-in HDF5 backend unchanged. nxCDF feature coverage is incomplete and under active development.
 
 ### 18.2 Features
 

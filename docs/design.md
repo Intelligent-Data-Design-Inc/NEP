@@ -1,7 +1,7 @@
 # NEP – NetCDF Expansion Pack v4.3.0
 ## Project Overview
 
-NEP provides NetCDF User Defined Format (UDF) readers — NASA CDF, FITS, PDS4, GeoTIFF, GRIB2, DICOM, legacy PDB and PDBx/mmCIF — and the experimental nxCDF backend, a drop-in replacement for netCDF-4/HDF5 with 16-bit floats, reference types and the latest HDF5 superblock support. nxCDF leads with:
+NEP provides NetCDF User Defined Format (UDF) readers — NASA CDF, FITS, PDS4, GeoTIFF, GRIB2, DICOM, legacy PDB and PDBx/mmCIF — and the nxCDF backend, a drop-in replacement for netCDF-4/HDF5 with 16-bit floats, reference types and the latest HDF5 superblock support. nxCDF leads with:
 
 - Backward and forward compatible and interoperable with netCDF-4
 - 16-bit float types (`NC_FLOAT16`, `NC_BFLOAT16`)
@@ -9,7 +9,7 @@ NEP provides NetCDF User Defined Format (UDF) readers — NASA CDF, FITS, PDS4, 
 - Correct renaming in all cases
 - HDF5 reference types, including references to contents of other files
 - Full support for all netCDF-4 features and data
-- Remote access references to OPeNDAP and ncZarr datasets LZ4 and BZIP2 filter plugins and wrappers moved to [nep-compress](https://github.com/captainkirk99/nep-compress). Older releases also bundled those filters.
+- Remote access references to OPeNDAP and ncZarr datasets
 
 ## nxCDF Fortran binding (v4.3.0 Sprint 1R)
 

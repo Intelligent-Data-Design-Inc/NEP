@@ -4,7 +4,7 @@ nxCDF is a clean-room rewrite of the NetCDF-4/HDF5 backend delivered as a NEP Us
 
 **Explicit selection required**: because HDF5 files already belong to netcdf-c's built-in NetCDF-4 backend, nxCDF does not register the HDF5 magic number. Open and create nxCDF files by passing `NC_NXCDF`.
 
-> **Experimental**: nxCDF is experimental and under active development. Not all NetCDF-4 features are implemented; see the Known Limitations section below.
+> **Feature coverage**: Not all NetCDF-4 features are implemented; see the Known Limitations section below.
 
 ## Fortran binding
 

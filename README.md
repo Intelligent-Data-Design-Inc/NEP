@@ -61,7 +61,7 @@ cmake -B build \
 
 nxCDF is NEP's clean-room, drop-in replacement backend for
 netCDF-4/HDF5, delivered as a UDF expansion pack (`-DNEP_ENABLE_NXCDF=ON`,
-selected at run time with `NC_NXCDF`). It is **experimental** in v4.3.0.
+selected at run time with `NC_NXCDF`).
 
 - Backward and forward compatible and interoperable with netCDF-4:
   `NC_NETCDF4_MODEL` (Superblock v1) and `NC_CLASSIC_MODEL` modes
