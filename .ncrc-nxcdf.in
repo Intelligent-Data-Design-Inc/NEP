@@ -1,0 +1,3 @@
+# nxCDF HDF5 backend (UDF slot 9; explicit NC_NXCDF selection)
+NETCDF.UDF9.LIBRARY=@NEP_LIBDIR@/libncnxcdf.so
+NETCDF.UDF9.INIT=NC_NXCDF_initialize

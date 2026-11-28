@@ -4,7 +4,7 @@
 LZ4/BZIP2 filters and C/Fortran wrappers moved to
 [nep-compress](https://github.com/captainkirk99/nep-compress).
 The build flags and compression test paths below apply only to older
-releases. NEP's current build focuses on format readers and NEXTCDF-4.
+releases. NEP's current build focuses on format readers and nxCDF.
 
 ## Overview
 
@@ -50,12 +50,12 @@ NetCDF-C (with the upstream UDF rewrite) provides 64 UDF slots (0-63), accessed 
 - **UDF1**: GeoTIFF standard TIFF (magic: "II*")
 - **UDF2**: GRIB2 (magic: "GRIB")
 - **UDF3**: FITS (magic: "SIMPLE")
-- **UDF4**: NASA CDF (magic: 0xCDF30001)
+- **UDF4**: NASA CDF (magic: 0nxCDF30001)
 - **UDF5**: PDS4 (magic: "<?xml")
 - **UDF6**: DICOM (magic: "DICM")
 - **UDF7**: Legacy PDB (magic: "HEADER")
 - **UDF8**: PDBx/mmCIF (magic: "data_")
-- **UDF9**: NEXTCDF-4 (no magic number; opened explicitly with `NC_NEXTCDF4`)
+- **UDF9**: nxCDF (no magic number; opened explicitly with `NC_NXCDF`)
 
 ## Directory Structure
 
@@ -69,7 +69,7 @@ NetCDF-C (with the upstream UDF rewrite) provides 64 UDF slots (0-63), accessed 
 │   ├── geotifffile.c       # GeoTIFF file operations
 │   ├── grib2dispatch.c     # GRIB2 dispatch table
 │   ├── grib2file.c         # GRIB2 file operations
-│   └── nextcdf4/           # NEXTCDF-4 HDF5 backend rewrite
+│   └── nxcdf/           # nxCDF HDF5 backend rewrite
 ├── include/                # Public header files
 │   ├── nep.h               # Main public API header
 │   ├── cdfdispatch.h       # CDF dispatch definitions
@@ -89,7 +89,7 @@ NetCDF-C (with the upstream UDF rewrite) provides 64 UDF slots (0-63), accessed 
 ├── test_geotiff/            # GeoTIFF-specific tests
 ├── test_h5/                 # HDF5-specific tests
 ├── examples/                # Example programs (NEP features only)
-│   ├── nextcdf4/            # NEXTCDF-4 examples (float16, bfloat16)
+│   ├── nxcdf/            # nxCDF examples (float16, bfloat16)
 │   ├── performance/         # Disk-bound performance benchmarks
 │   ├── dicom/               # DICOM UDF reader example
 │   ├── pdb/                 # PDB UDF reader example
@@ -207,7 +207,7 @@ ctest -V
 
 ```bash
 # After building with -DNEP_BUILD_EXAMPLES=ON
-./examples/nextcdf4/float16
+./examples/nxcdf/float16
 ./examples/performance/deflate
 ```
 

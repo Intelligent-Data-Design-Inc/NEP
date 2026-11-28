@@ -4,8 +4,8 @@
 # Performance benchmarks (disk-bound timing via perf_disk.h)
 add_subdirectory(performance)
 
-if(HAVE_NEXTCDF4)
-    add_subdirectory(nextcdf4)
+if(HAVE_NXCDF)
+    add_subdirectory(nxcdf)
 endif()
 
 if(HAVE_DICOM)

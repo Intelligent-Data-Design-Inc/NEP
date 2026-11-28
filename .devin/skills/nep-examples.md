@@ -3,7 +3,7 @@
 ## Overview
 
 NEP example files demonstrate library features and serve as integration tests. They are located in `examples/` with subdirectories for each feature area:
-- `examples/nextcdf4/` - NEXTCDF-4 backend examples (float16, bfloat16, conversion benchmarks)
+- `examples/nxcdf/` - nxCDF backend examples (float16, bfloat16, conversion benchmarks)
 - `examples/performance/` - Disk-bound performance benchmarks
 - `examples/dicom/` - DICOM UDF reader example
 - `examples/pdb/` - PDB UDF reader example

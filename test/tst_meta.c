@@ -60,8 +60,8 @@ int main(int argc, char **argv)
         fprintf(stderr, "Error: NEP_HAS_HDF5 is %d, expected 1.\n", NEP_HAS_HDF5);
         return 1;
     }
-    if (NEP_HAS_NEXTCDF4 != 0 && NEP_HAS_NEXTCDF4 != 1) {
-        fprintf(stderr, "Error: NEP_HAS_NEXTCDF4 is %d, expected 0 or 1.\n", NEP_HAS_NEXTCDF4);
+    if (NEP_HAS_NXCDF != 0 && NEP_HAS_NXCDF != 1) {
+        fprintf(stderr, "Error: NEP_HAS_NXCDF is %d, expected 0 or 1.\n", NEP_HAS_NXCDF);
         return 1;
     }
 

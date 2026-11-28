@@ -21,7 +21,7 @@ files:
 | UDF1 | GeoTIFF standard TIFF | `II*`                         | yes |
 | UDF2 | GRIB2    | `GRIB`                                     | yes |
 | UDF3 | FITS     | `SIMPLE`                                   | yes |
-| UDF4 | NASA CDF | `0xCD 0xF3 0x00 0x01` (`0xCDF30001`)       | **no** |
+| UDF4 | NASA CDF | `0xCD 0xF3 0x00 0x01` (`0nxCDF30001`)       | **no** |
 | UDF5 | PDS4     | `<?xml`                                    | yes |
 
 `NEP_MAGIC_CDF` is defined in `include/nep.h`:

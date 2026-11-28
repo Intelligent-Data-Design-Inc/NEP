@@ -1,6 +1,6 @@
-# NEXTCDF-4 References {#nextcdf4_refs}
+# nxCDF References {#nxcdf_refs}
 
-NEXTCDF-4 stores HDF5 references through the atomic `nc_type`
+nxCDF stores HDF5 references through the atomic `nc_type`
 `NC_STD_REF`, which maps to the HDF5 2.x unified reference datatype
 `H5T_STD_REF`. Each element of an `NC_STD_REF` variable or attribute is
 one opaque 64-byte `nc_std_ref_t` token — layout-compatible with HDF5
@@ -14,14 +14,14 @@ are deprecated in HDF5 2.x and are not supported. A file containing a
 dataset of either deprecated type fails `nc_open` with `NC_EBADTYPE`.
 
 Reference functions are declared in `nep.h` and operate only on files
-opened or created with `NC_NEXTCDF4`.
+opened or created with `NC_NXCDF`.
 
 ## Requirements and restrictions
 
 - `NC_STD_REF` variables and attributes, and every `nc_ref_*` create
-  function, require native NEXTCDF-4 mode. Under `NC_NETCDF4_MODEL` or
+  function, require native nxCDF mode. Under `NC_NETCDF4_MODEL` or
   `NC_CLASSIC_MODEL` they return `NC_ENOTNC4`. `nc_deref_*` and
-  `nc_ref_get_*` work in any NEXTCDF4 mode.
+  `nc_ref_get_*` work in any NXCDF mode.
 - `NC_STD_REF` cannot be a compound member. (Reference-typed
   coordinate variables are allowed since v4.3.0 Sprint 1L1.)
 - No default fill value is defined; variables behave as if `NC_NOFILL`
@@ -68,7 +68,7 @@ references.
 
 All create functions take an open `ncid`, fill a caller-supplied
 `nc_std_ref_t`, and require native mode (`NC_ENOTNC4` otherwise,
-including on a non-NEXTCDF4 `ncid`).
+including on a non-NXCDF `ncid`).
 
 ```c
 int nc_ref_object(int ncid, int obj_type, int objid, nc_std_ref_t *ref);
@@ -107,7 +107,7 @@ existing attribute on the object (`NC_EINVAL` otherwise).
 ## Dereferencing references
 
 Dereference functions resolve a token back to NetCDF ids in the file
-identified by `ncid`. They accept any NEXTCDF4 mode and return
+identified by `ncid`. They accept any NXCDF mode and return
 `NC_EINVAL` when the token kind does not match the function, the
 session is not the file the token points into, or the target no longer
 exists. For a token pointing into another file, pass the session
@@ -151,7 +151,7 @@ NetCDF API has no datatype-attribute calls.
 ## External references — pointing into other files
 
 The `nc_ref_*_ext` functions create tokens that reference objects in a
-*different* file. `ncid` is still validated as a native-mode NEXTCDF4
+*different* file. `ncid` is still validated as a native-mode NXCDF
 file (the token can then be stored in its `NC_STD_REF` data), but the
 target is named by `filename` plus `path`, the object's HDF5 path in
 that file (for example `"grp/dset"` or `"/grp/dset"`).
@@ -191,7 +191,7 @@ int nc_ref_open_target(int ncid, const nc_std_ref_t *ref,
 ```
 
 `nc_ref_open_target` opens the file an external token points into as a
-new NEXTCDF-4 session (`NC_NEXTCDF4|NC_WRITE`) and returns its NetCDF
+new nxCDF session (`NC_NXCDF|NC_WRITE`) and returns its NetCDF
 file ID. The caller owns the returned session and closes it with
 `nc_close`; each call returns an independent session even for tokens
 into the same file. Pass the returned `target_ncid` to
@@ -203,7 +203,7 @@ the target session, and closing the session does not affect the token.
 
 Errors: `NC_EINVAL` for an in-file token, a stored filename that is
 not absolute, or a deref session that is not the token's target;
-`NC_ENOTNC4` when the target is not a NEXTCDF-4-readable NetCDF-4
+`NC_ENOTNC4` when the target is not a nxCDF-readable NetCDF-4
 file; `NC_EPERM`-family errors when the target cannot be opened
 read-write; `nc_open`'s codes (for example `NC_ENOTNC`) for a missing
 or unreadable target. On failure `*target_ncidp` is `-1`.
@@ -227,7 +227,7 @@ sibling `ref_path` of the same shape holding object paths, or two
 `NC_STRING` attributes.
 
 The remote session is opened with `nc_open(url, NC_NOWRITE, ...)` —
-an ordinary upstream NetCDF file ID, not a NEXTCDF-4 session — so any
+an ordinary upstream NetCDF file ID, not a nxCDF session — so any
 remote-capable dispatch in the installed NetCDF-C answers: DAP2, DAP4,
 or NCZarr `file://`/byte-range (`https://...#mode=bytes`) stores.
 `s3://` URLs require NetCDF-C built with `NC_HAS_S3` and are untested.
@@ -242,7 +242,7 @@ int nc_ref_resolve(int ncid, const char *path, int *kindp,
                    int *objidp, char *att_name, size_t att_name_size);
 ```
 
-`nc_ref_open_remote` validates `ncid` as a NEXTCDF-4 file (context
+`nc_ref_open_remote` validates `ncid` as a nxCDF file (context
 only), opens `url`, and resolves `path` in one call, returning a
 caller-owned session the caller must `nc_close`. Each call returns an
 independent session. If the open succeeds but the path fails to
@@ -263,7 +263,7 @@ are returned unchecked because the NetCDF API cannot inquire them.
 
 The feature requires building NEP with `NEP_ENABLE_REMOTE_REFS=ON`
 (reported as `NEP_HAS_REMOTE_REFS` in `nep_meta.h`), which needs
-NEXTCDF-4 and a NetCDF-C with `NC_HAS_DAP2`, `NC_HAS_DAP4` or
+nxCDF and a NetCDF-C with `NC_HAS_DAP2`, `NC_HAS_DAP4` or
 `NC_HAS_BYTERANGE`. Without it both functions return `NC_ENOTBUILT`.
 
 Errors: `NC_EINVAL` for bad arguments or malformed paths,
@@ -271,7 +271,7 @@ Errors: `NC_EINVAL` for bad arguments or malformed paths,
 attribute, `NC_ENOTBUILT` when the feature is off, and the propagated
 `nc_open`/inquiry error for unreachable or non-NetCDF endpoints.
 
-See `examples/nextcdf4/remote_refs.c` for a complete program.
+See `examples/nxcdf/remote_refs.c` for a complete program.
 
 ## Inspecting tokens
 
@@ -333,7 +333,7 @@ int ncid, dimid, varid, refid;
 nc_std_ref_t ref;
 size_t one[1] = {0}, count[1] = {1};
 
-nc_create("refs.nc", NC_NEXTCDF4 | NC_CLOBBER, &ncid);
+nc_create("refs.nc", NC_NXCDF | NC_CLOBBER, &ncid);
 nc_def_dim(ncid, "n", 4, &dimid);
 nc_def_var(ncid, "data", NC_INT, 1, &dimid, &varid);
 nc_def_var(ncid, "refs", NC_STD_REF, 1, &dimid, &refid);
@@ -346,7 +346,7 @@ nc_ref_free(&ref);
 nc_close(ncid);
 
 /* Later: read the token back and resolve it. */
-nc_open("refs.nc", NC_NEXTCDF4 | NC_NOWRITE, &ncid);
+nc_open("refs.nc", NC_NXCDF | NC_NOWRITE, &ncid);
 nc_inq_varid(ncid, "refs", &refid);
 nc_get_vara(ncid, refid, one, count, &ref);
 int obj_type, grpid, id;
@@ -365,7 +365,7 @@ nc_ref_free(&ref);   /* releases the token's pin on other.nc */
 nc_close(ncid);
 
 /* Later: read the token back and follow it into the other file. */
-nc_open("refs.nc", NC_NEXTCDF4 | NC_NOWRITE, &ncid);
+nc_open("refs.nc", NC_NXCDF | NC_NOWRITE, &ncid);
 nc_inq_varid(ncid, "refs", &refid);
 nc_get_vara(ncid, refid, one, count, &ref);
 

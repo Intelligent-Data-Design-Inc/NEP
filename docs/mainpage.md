@@ -2,7 +2,7 @@
 
 ## Overview
 
-NEP (NetCDF Expansion Pack) provides scientific format readers and the NEXTCDF-4 backend through the NetCDF API.
+NEP (NetCDF Expansion Pack) provides scientific format readers and the nxCDF backend through the NetCDF API.
 
 ### Compression Filters
 
@@ -21,22 +21,22 @@ Five NetCDF UDF handlers that expose external scientific formats through the sta
 
 See **[Format Readers](formats.md)** — usage, code examples, and dependency information for each reader.
 
-### NEXTCDF-4 Backend
+### nxCDF Backend
 
-Optional alternative NetCDF-4/HDF5 backend selected explicitly with `NC_NEXTCDF4` (UDF9). It supports the full enhanced NetCDF-4 data model, variable I/O, chunking, compression, and new atomic types (`NC_FLOAT16`, small floating-point types, complex numbers, bitfields, and HDF5 references) while coexisting with netcdf-c's built-in HDF5 backend. Files written in `NC_NETCDF4_MODEL` compatibility mode remain readable by upstream netcdf-c. It is experimental and not all NetCDF-4 features are implemented yet.
+Optional alternative NetCDF-4/HDF5 backend selected explicitly with `NC_NXCDF` (UDF9). It supports the full enhanced NetCDF-4 data model, variable I/O, chunking, compression, and new atomic types (`NC_FLOAT16`, small floating-point types, complex numbers, bitfields, and HDF5 references) while coexisting with netcdf-c's built-in HDF5 backend. Files written in `NC_NETCDF4_MODEL` compatibility mode remain readable by upstream netcdf-c. It is experimental and not all NetCDF-4 features are implemented yet.
 
-See **[NEXTCDF-4](nextcdf4.md)** — selection flags, compatibility modes, supported types, and examples — **[NEXTCDF-4 Architecture](nextcdf4_architecture.md)** — how the UDF dispatch table, per-object state, and hidden attributes work — and **[NEXTCDF-4 float16 storage](NEXTCDF4_float16.md)** — the `NC_FLOAT16`/`NC_BFLOAT16` user guide with examples and benchmark results. For an overview of bfloat16 support and the `nc_*_bfloat16` functions, with performance charts, see **[bfloat16 in NEP](float16.md)**.
+See **[nxCDF](nxcdf.md)** — selection flags, compatibility modes, supported types, and examples — **[nxCDF Architecture](nxcdf_architecture.md)** — how the UDF dispatch table, per-object state, and hidden attributes work — and **[nxCDF float16 storage](NXCDF_float16.md)** — the `NC_FLOAT16`/`NC_BFLOAT16` user guide with examples and benchmark results. For an overview of bfloat16 support and the `nc_*_bfloat16` functions, with performance charts, see **[bfloat16 in NEP](float16.md)**.
 
 ### Example Programs
 
-Example programs exercising NEP features: NEXTCDF-4 small-float I/O and conversion benchmarks, disk-bound performance benchmarks, and UDF reader examples. The generic NetCDF teaching examples (C and Fortran) moved to the [NetCDF Developer's Handbook](https://github.com/captainkirk99/NetCDF_Developers_Handbook) repository, companion code for *[The NetCDF Developer's Handbook, Second Edition](https://www.amazon.com/dp/B0H7Q1Z75L)*.
+Example programs exercising NEP features: nxCDF small-float I/O and conversion benchmarks, disk-bound performance benchmarks, and UDF reader examples. The generic NetCDF teaching examples (C and Fortran) moved to the [NetCDF Developer's Handbook](https://github.com/captainkirk99/NetCDF_Developers_Handbook) repository, companion code for *[The NetCDF Developer's Handbook, Second Edition](https://www.amazon.com/dp/B0H7Q1Z75L)*.
 
 See **[Example Programs](examples.md)** — complete program listing by category.
 
 ## Installation
 
 NEP requires:
-- NetCDF-C library (v4.10.1+) (required for UDF slots > 2 used by FITS, CDF, and PDS4). NEXTCDF-4 additionally requires the 64-slot UDF headers — netcdf-c 4.10.2 once released, `main` until then.
+- NetCDF-C library (v4.10.1+) (required for UDF slots > 2 used by FITS, CDF, and PDS4). nxCDF additionally requires the 64-slot UDF headers — netcdf-c 4.10.2 once released, `main` until then.
 - HDF5 library (v1.10+) and its dependencies
 - NetCDF-Fortran library (optional, for Fortran support)
 - NASA CDF library v3.9+ (optional, for CDF file reading)

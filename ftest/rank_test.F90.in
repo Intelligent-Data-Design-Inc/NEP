@@ -2,7 +2,7 @@
     integer :: n,ids(@RANK@),v,b,sf,sb,j
     integer(c_int16_t) :: a(@EXTENTS@),out(@EXTENTS@),scalar
     integer :: starts(@RANK@),counts(@RANK@)
-    call check(nf90_create('rank@RANK@.nc',nf90_nextcdf4,n))
+    call check(nf90_create('rank@RANK@.nc',nf90_nxcdf,n))
     do j=1,@RANK@
       block
         character(len=12) :: name
@@ -29,7 +29,7 @@
     call check(nf90_put_var_bfloat16(n,sb,scalar,start=[integer::]))
     call check(nf90_get_var_bfloat16(n,sb,scalar,count=[integer::]))
     call check(nf90_close(n))
-    call check(nf90_open('rank@RANK@.nc',nf90_nextcdf4,n))
+    call check(nf90_open('rank@RANK@.nc',nf90_nxcdf,n))
     call check(nf90_get_var_float16(n,v,out))
     if(any(out/=a)) stop 10
     call check(nf90_get_var_bfloat16(n,b,out))

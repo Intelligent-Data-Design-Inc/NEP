@@ -19,8 +19,8 @@ pkg_get_variable(NETCDF_PREFIX netcdf prefix)
 add_executable(tst_meta tst_meta.c)
 add_test(NAME tst_meta COMMAND tst_meta)
 
-if(HAVE_NEXTCDF4)
-    add_subdirectory(nextcdf4)
+if(HAVE_NXCDF)
+    add_subdirectory(nxcdf)
 endif()
 
 

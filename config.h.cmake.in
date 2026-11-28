@@ -59,8 +59,8 @@
 /* Defined if NetCDF-C was built with parallel I/O support (matches internal struct layouts) */
 #cmakedefine USE_PARALLEL
 
-/* Defined if NEXTCDF-4 parallel I/O (MPI-IO file access) is enabled */
-#cmakedefine HAVE_NEXTCDF4_PARALLEL
+/* Defined if nxCDF parallel I/O (MPI-IO file access) is enabled */
+#cmakedefine HAVE_NXCDF_PARALLEL
 
 /* Remote (URL) reference resolution via NetCDF DAP/NCZarr dispatch. */
 #cmakedefine HAVE_REMOTE_REFS

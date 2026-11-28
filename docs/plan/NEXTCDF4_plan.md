@@ -18,7 +18,7 @@ Create/open reject unsupported memory, sharing and parallel flags before side ef
 
 ## Sprint 1G conversion experiment
 
-The temporary CMake option `NEP_INTERNAL_CONVERT` defaults OFF. ON routes supported numeric variable/attribute conversion and quantization through NEP-owned `nx4_convert_type()` in `nxt4convert.c`; it is not an upstream converter wrapper. The common native-memory mapper is `NEXTCDF4_memory_type()`. Numeric conversion precedes quantization; HDF5 retains byte-order/storage work; the IEEE float16 exception was removed in v4.3.0 Sprint 1J, which brought float16 into `nx4_convert_type()`. Bfloat16 narrowing uses NEP nearest/even rounding. `NEP_HAS_INTERNAL_CONVERT` reports the effective build setting. The standalone public bfloat16 functions remain in `libnep`, independent of this backend. OFF/ON CI tests the experiment. Sprint 1H adds completed-I/O `NC_ERANGE` reporting to both engines, separate performance comparisons and Ed's required review before the permanent decision and switch removal. The independent API and packaging contract stay unchanged. On-disk formats and model flags do not change.
+The temporary CMake option `NEP_INTERNAL_CONVERT` defaults OFF. ON routes supported numeric variable/attribute conversion and quantization through NEP-owned `xcdf_convert_type()` in `nxt4convert.c`; it is not an upstream converter wrapper. The common native-memory mapper is `NEXTCDF4_memory_type()`. Numeric conversion precedes quantization; HDF5 retains byte-order/storage work; the IEEE float16 exception was removed in v4.3.0 Sprint 1J, which brought float16 into `xcdf_convert_type()`. Bfloat16 narrowing uses NEP nearest/even rounding. `NEP_HAS_INTERNAL_CONVERT` reports the effective build setting. The standalone public bfloat16 functions remain in `libnep`, independent of this backend. OFF/ON CI tests the experiment. Sprint 1H adds completed-I/O `NC_ERANGE` reporting to both engines, separate performance comparisons and Ed's required review before the permanent decision and switch removal. The independent API and packaging contract stay unchanged. On-disk formats and model flags do not change.
 
 ## Goals and Non-Goals
 
@@ -94,10 +94,10 @@ NEXTCDF-4 writes hidden root-group attributes so later opens can verify provenan
 
 | Attribute | Condition | Purpose |
 |-----------|-----------|---------|
-| `_Nextcdf4Backend` | `NC_NEXTCDF4` was used at create | Records that NEXTCDF-4 created the file. Value is a version string, e.g. `"NEXTCDF-4/1.0"`. |
-| `_Nextcdf4Model` | `NC_NETCDF4_MODEL` was also set | Records that the file must remain in NetCDF-4-model compatibility mode. Value `1`. |
+| `_XcdfBackend` | `NC_NEXTCDF4` was used at create | Records that NEXTCDF-4 created the file. Value is a version string, e.g. `"xCDF/1.0"`. |
+| `_XcdfModel` | `NC_NETCDF4_MODEL` was also set | Records that the file must remain in NetCDF-4-model compatibility mode. Value `1`. |
 
-These attributes use the underscore-prefix convention already followed by netcdf-c's hidden attributes. Unmodified netcdf-c releases do not know to filter them, so older netcdf-c versions may expose `_Nextcdf4Backend`/`_Nextcdf4Model` as user global attributes on `NC_NETCDF4_MODEL` files. This is a documented cosmetic compatibility caveat; it does not affect data readability.
+These attributes use the underscore-prefix convention already followed by netcdf-c's hidden attributes. Unmodified netcdf-c releases do not know to filter them, so older netcdf-c versions may expose `_XcdfBackend`/`_XcdfModel` as user global attributes on `NC_NETCDF4_MODEL` files. This is a documented cosmetic compatibility caveat; it does not affect data readability.
 
 ## Backward Compatibility
 
@@ -309,7 +309,7 @@ Memory representation is the raw bit pattern:
 - `NC_FLOAT8_*` → `uint8_t`
 - `NC_FLOAT6_*`, `NC_FLOAT4_*` → `uint8_t` (HDF5 stores 6-bit and 4-bit floats in 1-byte datatypes)
 
-These types are software-emulated in HDF5 and implicit conversions are unreliable, so callers must use the matching raw type for I/O. (v4.3.0 Sprint 1B: `NC_FLOAT16`/`NC_BFLOAT16` also accept `NC_FLOAT`/`NC_DOUBLE` memtypes; Sprint 1H/1J moved both to the internal `nx4_convert_type()` engine, so HDF5 no longer does the conversion. FP8/FP6/FP4 still require the matching type, enforced by `check_memtype` in `nxt4io.c`.)
+These types are software-emulated in HDF5 and implicit conversions are unreliable, so callers must use the matching raw type for I/O. (v4.3.0 Sprint 1B: `NC_FLOAT16`/`NC_BFLOAT16` also accept `NC_FLOAT`/`NC_DOUBLE` memtypes; Sprint 1H/1J moved both to the internal `xcdf_convert_type()` engine, so HDF5 no longer does the conversion. FP8/FP6/FP4 still require the matching type, enforced by `check_memtype` in `nxt4io.c`.)
 
 ### Compatibility
 
@@ -687,7 +687,7 @@ Implemented in v4.3.0 Sprint 1K. NEXTCDF-4 keeps the filter pipeline on the shar
 
 - `nxt4filter.c`:
   - `NEXTCDF4_def_var_filter`, `NEXTCDF4_def_var_deflate`, `NEXTCDF4_def_var_fletcher32`, `NEXTCDF4_inq_var_filter_ids`, `NEXTCDF4_inq_var_filter_info`, `NEXTCDF4_inq_filter_avail` (dispatch entries)
-  - `nx4_apply_filters` (filter list -> DCPL, called by `nx4_create_var_dataset`), `nx4_load_filters` (DCPL -> filter list at open, with `NC_HDF5_VAR_FILTER_MISSING` marking)
+  - `xcdf_apply_filters` (filter list -> DCPL, called by `xcdf_create_var_dataset`), `xcdf_load_filters` (DCPL -> filter list at open, with `NC_HDF5_VAR_FILTER_MISSING` marking)
 - Plugin path support is inherited unchanged from HDF5 (`HDF5_PLUGIN_PATH`); no `nxt4plugins.c` is required.
 
 ### In-memory metadata model and utilities (analogous to `libhdf5/hdf5internal.c` and `libsrc4/nc4internal.c`)
@@ -704,8 +704,8 @@ Implemented in v4.3.0 Sprint 1K. NEXTCDF-4 keeps the filter pipeline on the shar
 ### Provenance / NCProperties (analogous to `libhdf5/nc4info.c`)
 
 - `nxt4provenance.c` — implemented in v4.3.0 Sprint 1Q:
-  - `nx4_build_ncproperties`, `nx4_read_ncproperties`, `nx4_write_provenance`
-  - `nx4_get_att_special` (virtual `_IsNetcdf4`/`_SuperblockVersion` and
+  - `xcdf_build_ncproperties`, `xcdf_read_ncproperties`, `xcdf_write_provenance`
+  - `xcdf_get_att_special` (virtual `_IsNetcdf4`/`_SuperblockVersion` and
     in-memory `_NCProperties` name lookups, intercepting in
     `NEXTCDF4_inq_att`/`NEXTCDF4_inq_attid`/`NEXTCDF4_get_att`)
 
@@ -768,7 +768,7 @@ Sprint 7 is implemented and tested. The key changes are in `src/nextcdf4/nxt4met
 - `load_dimensions`, `load_variables`, and `load_group_attributes` accept an `NC_GRP_INFO_T *` and its `hdf_group` so that each group loads its own metadata.
 - `load_one_var` resolves dimension ids from the `_Netcdf4Coordinates` hidden attribute first, then falls back to `H5DSget_num_scales`/`H5DSiterate_scales` and the `_Netcdf4Dimid`/`NAME` attributes.
 - `find_var_cb` accepts coordinate variables, regular variables with attached dimension scales, and NEXTCDF-4 variables, but rejects bare dimension scales and arbitrary HDF5 datasets.
-- `NEXTCDF4_read_markers` allows a missing `_Nextcdf4Backend` marker to support upstream `NC_NETCDF4` files while still rejecting unmarked, non-NetCDF-4 HDF5 files.
+- `NEXTCDF4_read_markers` allows a missing `_XcdfBackend` marker to support upstream `NC_NETCDF4` files while still rejecting unmarked, non-NetCDF-4 HDF5 files.
 - `test/tst_nextcdf4_open.c` covers both NEXTCDF-4 reopen and upstream `NC_NETCDF4` open.
 
 ## Sprint 9: Add Small Floating-Point Types
@@ -788,7 +788,7 @@ Sprint 9 adds `NC_FLOAT16`, `NC_BFLOAT16`, and the FP8/FP6/FP4 small floating-po
 
 - `src/nextcdf4/nxt4io.c`:
   - Ensure `var_io` uses the correct HDF5 memory/file type for the new small floats. For the initial implementation, require `memtype` to match the variable's file type to avoid incomplete HDF5 conversions.
-  (v4.3.0 Sprint 1B: `NC_FLOAT16`/`NC_BFLOAT16` also accept `NC_FLOAT`/`NC_DOUBLE` memtypes; Sprint 1H/1J moved both to the internal `nx4_convert_type()` engine, so HDF5 no longer does the conversion. FP8/FP6/FP4 still require the matching type, enforced by `check_memtype` in `nxt4io.c`.)
+  (v4.3.0 Sprint 1B: `NC_FLOAT16`/`NC_BFLOAT16` also accept `NC_FLOAT`/`NC_DOUBLE` memtypes; Sprint 1H/1J moved both to the internal `xcdf_convert_type()` engine, so HDF5 no longer does the conversion. FP8/FP6/FP4 still require the matching type, enforced by `check_memtype` in `nxt4io.c`.)
 
 - `test/tst_nextcdf4_float16.c`:
   - Round-trip `NC_FLOAT16` data using `nc_def_var`, `nc_put_vara`, and `nc_get_vara`.

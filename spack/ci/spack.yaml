@@ -2,7 +2,7 @@ spack:
   # ^netcdf-c@main changes to ^netcdf-c@4.10.1 once
   # https://github.com/spack/spack-packages/pull/6569 merges.
   specs:
-  - nep@main ~docs +fortran +fits +geotiff +grib2 +pds4 +pdb +mmcif +nextcdf4 ^netcdf-c@main~mpi
+  - nep@main ~docs +fortran +fits +geotiff +grib2 +pds4 +pdb +mmcif +nxcdf ^netcdf-c@main~mpi
   repos:
     nep: ../repos/spack_repo/nep
   develop:

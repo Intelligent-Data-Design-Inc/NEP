@@ -91,7 +91,7 @@ GitHub cannot change a PR's head branch.
   contains the PDB, mmCIF, FITS and PDS4 readers; why GeoTIFF (needs
   `4d920c5`, post-4.2.0), DICOM (conda-forge `gdcm` is built per
   Python version), GRIB2 (no `g2c` package), CDF (no NASA `cdf`
-  package) and NEXTCDF-4 (needs HDF5 2.1.1; conda-forge pins 1.14.6)
+  package) and nxCDF (needs HDF5 2.1.1; conda-forge pins 1.14.6)
   are off; that LZ4 moved to `nep-compress` (staged-recipes#35426);
   and a link to a green `conda` run.
 - Comment: "Updated to the format-only 4.2.0 release with a v1

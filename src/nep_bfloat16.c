@@ -16,6 +16,7 @@
 
 #include "config.h"
 #include "nep.h"
+#include "nxcdf/nxcdf.h"
 #include <stdlib.h>
 #include <string.h>
 

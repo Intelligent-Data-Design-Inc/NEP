@@ -1,6 +1,6 @@
 # GitHub Actions CI workflow for building and testing the NEP project with CMake.
 #
-# NEP CI builds the format readers and NEXTCDF-4 backend.
+# NEP CI builds the format readers and nxCDF backend.
 # Compression filters are tested independently in nep-compress.
 #
 # Compiler Warnings (Issue #86):
@@ -314,7 +314,7 @@ jobs:
       - name: Configure with CMake and custom HDF5
         working-directory: build
         run: |
-          echo "Building NEP format readers and NEXTCDF-4"
+          echo "Building NEP format readers and nxCDF"
           DOC_FLAG="-DNEP_BUILD_DOCUMENTATION=OFF"
           if [ "${{ matrix.fortran }}" = "on" ]; then
             DOC_FLAG="-DNEP_BUILD_DOCUMENTATION=ON"

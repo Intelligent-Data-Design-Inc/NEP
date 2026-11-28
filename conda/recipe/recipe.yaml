@@ -51,7 +51,7 @@ tests:
       - test -f $PREFIX/lib/cmake/NEP/NEPConfig.cmake
       - test -f $PREFIX/share/.ncrc
       - test ! -e $PREFIX/lib/libncdicom${SHLIB_EXT}
-      - test ! -e $PREFIX/lib/libncnextcdf4${SHLIB_EXT}
+      - test ! -e $PREFIX/lib/libncnxcdf${SHLIB_EXT}
       - test ! -e $PREFIX/lib/libnep.a
       - NCRCENV_RC=$PREFIX/share/.ncrc ncdump -h test/data/PDB/1GAB.pdb
       - NCRCENV_RC=$PREFIX/share/.ncrc ncdump -h test/data/mmCIF/4HHB.cif

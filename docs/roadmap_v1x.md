@@ -767,9 +767,9 @@ NetCDF-C now supports self-loading UDFs via RC file configuration. This version 
   /* New NetCDF-C: registration handled by NetCDF, no nc_def_user_format() needed */
   ```
 - Register CDF format when using old NetCDF-C:
-  - **UDF2 slot**: NASA CDF format with CDF3 magic number (0xCDF30001)
+  - **UDF2 slot**: NASA CDF format with CDF3 magic number (0nxCDF30001)
   - Magic bytes: `\xCD\xF3\x00\x01` for automatic format detection
-  - Note: CDF files can have magic bytes 0xCDF30001 (CDF3) or 0xCDF26002 (CDF2.6)
+  - Note: CDF files can have magic bytes 0nxCDF30001 (CDF3) or 0nxCDF26002 (CDF2.6)
 - Return `NC_NOERR` on success, appropriate error code on failure
 - Add comprehensive Doxygen documentation explaining conditional behavior
 - Update CDF test programs to call `NC_CDF_initialize()` at startup

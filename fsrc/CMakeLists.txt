@@ -12,7 +12,7 @@ end program" NEP_NETCDFF_WORKS SRC_EXT F90)
 unset(CMAKE_REQUIRED_LIBRARIES)
 unset(CMAKE_REQUIRED_INCLUDES)
 if(NOT NEP_NETCDFF_WORKS)
-    message(FATAL_ERROR "NEXTCDF-4 Fortran requires a compatible netcdf.mod, library and default INTEGER matching C int")
+    message(FATAL_ERROR "nxCDF Fortran requires a compatible netcdf.mod, library and default INTEGER matching C int")
 endif()
 
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS small_float_procedure.F90.in)
@@ -56,16 +56,16 @@ foreach(TYPE float16 bfloat16)
     endforeach()
 endforeach()
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/procedures.inc" "${PROCEDURES}")
-add_library(nepnextcdf4f SHARED nep_nextcdf4.F90 nep_nextcdf4_c.c)
-set_target_properties(nepnextcdf4f PROPERTIES
+add_library(nepnxcdff SHARED nep_nxcdf.F90 nep_nxcdf_c.c)
+set_target_properties(nepnxcdff PROPERTIES
     Fortran_MODULE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/modules"
     VERSION ${PROJECT_VERSION} SOVERSION 1
     INSTALL_RPATH "$ORIGIN;${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}"
     INSTALL_RPATH_USE_LINK_PATH TRUE)
-target_include_directories(nepnextcdf4f PRIVATE "${CMAKE_CURRENT_BINARY_DIR}" "${CMAKE_SOURCE_DIR}/include"
+target_include_directories(nepnxcdff PRIVATE "${CMAKE_CURRENT_BINARY_DIR}" "${CMAKE_SOURCE_DIR}/include"
     PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/modules>"
            "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/nep>")
-target_link_libraries(nepnextcdf4f PUBLIC PkgConfig::NEP_NETCDFF PRIVATE ncnextcdf4 nep)
-install(TARGETS nepnextcdf4f EXPORT NEPTargets LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/modules/nep_nextcdf4.mod" DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/nep")
-set(NEP_HAVE_NEXTCDF4_FORTRAN ON PARENT_SCOPE)
+target_link_libraries(nepnxcdff PUBLIC PkgConfig::NEP_NETCDFF PRIVATE ncnxcdf nep)
+install(TARGETS nepnxcdff EXPORT NEPTargets LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/modules/nep_nxcdf.mod" DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/nep")
+set(NEP_HAVE_NXCDF_FORTRAN ON PARENT_SCOPE)
