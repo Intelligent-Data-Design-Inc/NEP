@@ -183,6 +183,8 @@ Probed with a small program linked against `build/src/libncnxcdf.so`
 | 17 | ~~**Auto-mode transitions missing**~~ — fixed in Sprint 1L2: data writes auto-`enddef`; metadata calls (`def_dim`/`def_var`/`put_att`/renames) auto-`redef` like upstream (classic model still `NC_ENOTINDEFINE`); def-var *setters* stay strict `NC_ENOTINDEFINE`; reads in define mode keep NEP's `NC_EINDEFINE`. | Sprint 1L2 |
 | 18 | ~~**Upstream `netCDF-4` files without `_Netcdf4Dimid` fail to open**~~ — fixed in Sprint 1L2: `find_dim_cb` accepts markerless `DIMENSION_SCALE` datasets and `load_dimensions` assigns free dimids, so upstream reference files (e.g. `ref_tst_dims.nc`) load. Also fixed: dimension-scale datasets now grow with unlimited-dim writes; coordinate variables require the dim in the same group (`dim->container`). | Sprint 1L2 |
 | 19 | ~~**`H5T_STD_REF` datasets corrupted by fill value**~~ — fixed in Sprint 1L2: writing a fill message on a reference dataset makes it unreadable by `H5Dopen2`; `nxcdf_dcpl_fill` now skips `NC_STD_REF`. | Sprint 1L2 |
+| 20 | **Renaming a coordinate variable leaves a phantom dimscale** — `nc_rename_var` on a coord var writes a dim-scale-only dataset named after the var's new name; nxCDF hides it (`nc_inq_ndims` unchanged) but it is on disk: `nc_inq_dimid` resolves it and upstream readers see an extra dimension. Found by the Sprint 1Y ports of `tst_rename3`/`tst_rename2`. | #398 |
+| 21 | **`nc_rename_dim` onto a name held by a phantom dimscale returns `NC_ENAMEINUSE`** — renaming a dim onto an existing *plain* var name merges correctly (verified through the upstream dispatcher); the failure appears only when a phantom dimscale already squats the name, so it is probably a symptom of #398. | #399 |
 
 Open-issue bookkeeping: #376 (typed bfloat16 read no-op — verified
 resolved by `test_issue_376` in `tst_nxcdf_conv.c`), #381 (`NC_ERANGE` —
@@ -193,7 +195,9 @@ were closed on 2026-11-21 with explanatory comments, as was #380
 #382 were fixed in Sprint 1M; #389 (same `config.h` defect in the six
 other installed dispatch headers) was filed from that sprint. Still open
 and unresolved: #374 (conda-forge submission is Sprint 2 work), #386,
-#389.
+#389, #398 and #399 (rename defects found by the Sprint 1Y ports;
+#400 tracks the remaining nc_test4 rename coverage for the next
+sprint).
 
 ## Planned but not started
 
@@ -212,7 +216,7 @@ Sprint 1 (deferred when v4.1.0 shipped docs+logging instead):
   goal is explicitly narrowed: references and general enhanced-type value
   interfaces are deferred beyond v4.3.0, as is Fortran sanitizer-stack expansion.
   See [Fortran binding](nxcdf_fortran.md).
-- **Full upstream `nc_test4` suite validation** (Phase 5) — fifteen
+- **Full upstream `nc_test4` suite validation** (Phase 5) — eighteen
   programs ported into `test/nxcdf/nc_test4/` (`tst_rename` plus
   Sprint 1L2's `tst_camrun`, `tst_atts3`, `tst_dims`, `tst_vars`,
   `tst_atts1`, kept near-verbatim via the local
@@ -236,7 +240,13 @@ Sprint 1 (deferred when v4.1.0 shipped docs+logging instead):
   value (vlen datasets carry a zeroed-descriptor fill message).
   Sprint 1P corrects multidimensional/strided fill placement and adds
   `tst_strings`, `tst_strings2`, `tst_atts_string_rewrite` in both modes,
-  plus `tst_nxcdf_string`, under `nxcdf_strings`. Other string,
+  plus `tst_nxcdf_string`, under `nxcdf_strings`. Sprint 1Y adds the
+  remaining dedicated rename tests `tst_rename2` and `tst_rename3`
+  plus `tst_grp_rename` (the `renamegroup`/`run_grp_rename` pair
+  folded into a self-contained C test); upstream-disabled rename
+  blocks are enabled where nxCDF passes, and the two cases still
+  broken (#398, #399) are commented with issue references — see
+  [nxcdf_renames](nxcdf_renames.md). Other string,
   fill and mixed-feature ports remain future suite expansion; this is
   not full upstream-suite completion.
 - **In-memory image files** (`nxcdfimage.c`, optional) — not implemented.
@@ -279,6 +289,11 @@ groups.
   only).
 - #389 — `config.h` leak in the six non-nxCDF installed dispatch
   headers (sibling defect, not this backend).
+- #398 — phantom dimscale dataset left by coordinate-variable rename.
+- #399 — `NC_ENAMEINUSE` renaming a dim onto a phantom-occupied name
+  (probably a symptom of #398).
+- #400 — remaining nc_test4 rename coverage (`tst_rehash`, rename
+  sections of `tst_grps`/`tst_vars2`/`tst_utf8`/`tst_dims`) — next sprint.
 - `nc_inq_var_all` filter outputs never populated — matches upstream's
   shared helper (gap #12 above).
 

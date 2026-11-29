@@ -381,6 +381,16 @@ Plan: [docs/plan/v4.3.0-sprint1V8-rename-nxcdf.md](plan/v4.3.0-sprint1V8-rename-
 
 Plan: [docs/plan/v4.3.0-sprint1X-current-netcdf-c-release.md](plan/v4.3.0-sprint1X-current-netcdf-c-release.md)
 
+#### Sprint 1Y - Rename Tests
+- Port the three remaining dedicated upstream rename tests to `test/nxcdf/nc_test4/`: `tst_rename2.c`, `tst_rename3.c`, and `renamegroup`/`run_grp_rename.sh` folded into a self-contained C test `tst_grp_rename.c` (structure asserted via API — no `ncgen`/`ncdump` dependency).
+- Un-comment upstream-disabled cases (`varid` stability assertions, coord-var onto dim name, the coord-var name exchange, the `nc_sync` rename path); keep enabled where nxCDF passes, re-comment with a GitHub issue where it does not.
+- Native `NC_NXCDF` mode only, format loops restricted to index 0 per the 1L2 convention.
+- New `docs/nxcdf_renames.md` Doxygen `@page` documenting what is broken in netcdf-c and how nxCDF fixes it; linked from `nxcdf.md`/`nxcdf_architecture.md` and added to `Doxyfile.in` `INPUT`.
+- File issues: one for remaining rename coverage in `tst_rehash`/`tst_grps`/`tst_vars2`/`tst_utf8`/`tst_dims` (next sprint), one per rename case still failing.
+- Out of scope: compat-mode port runs, utility-dependent shell test, fixing surfaced defects, Spack/conda/CI changes, release notes (Sprint 2).
+
+Plan: [docs/plan/v4.3.0-sprint1Y-rename-tests.md](plan/v4.3.0-sprint1Y-rename-tests.md)
+
 #### Sprint 2 - 
 - Tag v4.3.0 and write `docs/releases/v4.3.0.md` (HDF5 detection change, CMake 3.19 minimum, conda GeoTIFF, Sprint 1A nxCDF bfloat16 examples and `NEP_ZSTD_PLUGIN_DIR`, Sprint 1B typed small-float I/O and the `nc_*_bfloat16` functions, #376, Sprint 1C optimized benchmark results, the bfloat16 GDAS sample and `bfloat16_io_perf`, the #382 contiguous-layout fix, the fix for untyped `nc_put_var`/`nc_get_var`/`var1`/`vars` failing with `NC_EBADTYPE` on nxCDF, and Sprint 1K generic HDF5 filter support (`nc_def_var_filter`, szip/bzip2/zstd plugins, missing-plugin `NC_ENOFILTER`), and Sprint 1L reference types (`NC_REF_OBJECT`/`NC_REF_REGION` removed — a breaking API change — replaced by `NC_STD_REF`/`H5T_STD_REF` and the `nc_ref_*`/`nc_deref_*` API).
 - Spack: add `version("4.3.0")` with its sha256; update spack/spack-packages#5557 in place per `docs/spack.md` "Updating the upstream PR".

@@ -511,6 +511,7 @@ remote-capable NetCDF-C; otherwise the functions return
 ## Resources
 
 - [nxCDF Architecture](nxcdf_architecture.md) — dispatch table, per-object state, hidden attributes, and the metadata lifecycle.
+- [nxCDF Renames](nxcdf_renames.md) — rename semantics, cases broken upstream that nxCDF fixes, and the remaining gaps.
 - `docs/plan/NXCDF_plan.md` — full architecture, compatibility contract, and type mapping.
 - `docs/roadmap.md` — detailed v4.0.0 implementation sprints and acceptance criteria.
 - NetCDF-C UDF documentation: https://docs.unidata.ucar.edu/netcdf/NUG/user_defined_formats.html

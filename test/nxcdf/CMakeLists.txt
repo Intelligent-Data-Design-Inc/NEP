@@ -263,6 +263,20 @@ if(HAVE_NXCDF)
             ENVIRONMENT "NCRCENV_RC=${CMAKE_BINARY_DIR}/.ncrc;NETCDF_RC=${CMAKE_BINARY_DIR};LD_LIBRARY_PATH=${_nep_test_ld_path}:$ENV{LD_LIBRARY_PATH}")
     endforeach()
 
+    # Ported upstream nc_test4 rename tests (Sprint 1Y). tst_rename2
+    # and tst_rename3 use the nc_test4 shims; tst_grp_rename is the
+    # renamegroup/run_grp_rename.sh pair folded into a self-contained
+    # C test (no ncgen/ncdump needed) but kept in nc_test4/ since it
+    # derives from upstream code.
+    foreach(_nxcdf_rn tst_rename2 tst_rename3 tst_grp_rename)
+        add_executable(${_nxcdf_rn} nc_test4/${_nxcdf_rn}.c)
+        target_link_libraries(${_nxcdf_rn} PRIVATE ncnxcdf ${NETCDF_LIBRARIES} ${NEP_HDF5_LIBRARIES})
+        target_include_directories(${_nxcdf_rn} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/nc_test4 ${CMAKE_SOURCE_DIR}/src/nxcdf ${NETCDF_INCLUDE_DIRS} ${HDF5_INCLUDE_DIRS})
+        add_test(NAME ${_nxcdf_rn} COMMAND ${_nxcdf_rn})
+        set_tests_properties(${_nxcdf_rn} PROPERTIES
+            ENVIRONMENT "NCRCENV_RC=${CMAKE_BINARY_DIR}/.ncrc;NETCDF_RC=${CMAKE_BINARY_DIR};LD_LIBRARY_PATH=${_nep_test_ld_path}:$ENV{LD_LIBRARY_PATH}")
+    endforeach()
+
     # tst_dims reads the shipped upstream fixture ref_tst_dims.nc through
     # the srcdir environment variable, as automake does upstream.
     set_tests_properties(tst_dims PROPERTIES
