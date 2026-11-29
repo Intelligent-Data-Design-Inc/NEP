@@ -183,8 +183,8 @@ Probed with a small program linked against `build/src/libncnxcdf.so`
 | 17 | ~~**Auto-mode transitions missing**~~ — fixed in Sprint 1L2: data writes auto-`enddef`; metadata calls (`def_dim`/`def_var`/`put_att`/renames) auto-`redef` like upstream (classic model still `NC_ENOTINDEFINE`); def-var *setters* stay strict `NC_ENOTINDEFINE`; reads in define mode keep NEP's `NC_EINDEFINE`. | Sprint 1L2 |
 | 18 | ~~**Upstream `netCDF-4` files without `_Netcdf4Dimid` fail to open**~~ — fixed in Sprint 1L2: `find_dim_cb` accepts markerless `DIMENSION_SCALE` datasets and `load_dimensions` assigns free dimids, so upstream reference files (e.g. `ref_tst_dims.nc`) load. Also fixed: dimension-scale datasets now grow with unlimited-dim writes; coordinate variables require the dim in the same group (`dim->container`). | Sprint 1L2 |
 | 19 | ~~**`H5T_STD_REF` datasets corrupted by fill value**~~ — fixed in Sprint 1L2: writing a fill message on a reference dataset makes it unreadable by `H5Dopen2`; `nxcdf_dcpl_fill` now skips `NC_STD_REF`. | Sprint 1L2 |
-| 20 | **Renaming a coordinate variable leaves a phantom dimscale** — `nc_rename_var` on a coord var writes a dim-scale-only dataset named after the var's new name; nxCDF hides it (`nc_inq_ndims` unchanged) but it is on disk: `nc_inq_dimid` resolves it and upstream readers see an extra dimension. Found by the Sprint 1Y ports of `tst_rename3`/`tst_rename2`. | #398 |
-| 21 | **`nc_rename_dim` onto a name held by a phantom dimscale returns `NC_ENAMEINUSE`** — renaming a dim onto an existing *plain* var name merges correctly (verified through the upstream dispatcher); the failure appears only when a phantom dimscale already squats the name, so it is probably a symptom of #398. | #399 |
+| 20 | ~~**Renaming a coordinate variable leaves a phantom dimscale**~~ — fixed in Sprint 1Z: breaking a coordinate-variable relationship strips all scale markers (`_Netcdf4Dimid`, `CLASS`, `NAME`) from the former shared dataset, so upstream readers no longer see a phantom dimension; the detached dim gets a standalone scale. | Sprint 1Z |
+| 21 | ~~**`nc_rename_dim` onto a name held by a phantom dimscale returns `NC_ENAMEINUSE`**~~ — fixed in Sprint 1Z with #398; renaming a dim onto the former coordinate variable's name merges correctly. Also fixed: `nc_inq_grp_full_ncid("/")` returns the root ncid and `nc_rename_grp` on it returns `NC_EBADGRPID`; renaming a var onto an unrelated dim name uses the upstream `_nc4_non_coord_` hidden link; renames apply in data mode (classic-model rejects only longer names with `NC_ENOTINDEFINE`); definition paths store NFC-normalized names; `_nc3_strict` restores `NC_CLASSIC_MODEL` on open. | Sprint 1Z |
 
 Open-issue bookkeeping: #376 (typed bfloat16 read no-op — verified
 resolved by `test_issue_376` in `tst_nxcdf_conv.c`), #381 (`NC_ERANGE` —
@@ -193,11 +193,13 @@ imported targets, SONAME check, CMake 3.19, Spack gating all landed in Sprint 1)
 were closed on 2026-11-21 with explanatory comments, as was #380
 (small-float coordinate variables — Sprint 1L1). #377, #378, #379 and
 #382 were fixed in Sprint 1M; #389 (same `config.h` defect in the six
-other installed dispatch headers) was filed from that sprint. Still open
-and unresolved: #374 (conda-forge submission is Sprint 2 work), #386,
-#389, #398 and #399 (rename defects found by the Sprint 1Y ports;
-#400 tracks the remaining nc_test4 rename coverage for the next
-sprint).
+other installed dispatch headers) was filed from that sprint. #398 and
+#399 (rename defects found by the Sprint 1Y ports) were fixed in
+Sprint 1Z. Still open and unresolved: #374 (conda-forge submission is
+Sprint 2 work), #386, #389. #400 remains open for the non-rename
+remainder of `tst_grps`/`tst_vars2`/`tst_utf8` after Sprint 1Z ported
+their rename sections (`tst_rehash`, `tst_grps_rename`,
+`tst_vars2_rename`, `tst_utf8_rename`).
 
 ## Planned but not started
 
@@ -244,8 +246,12 @@ Sprint 1 (deferred when v4.1.0 shipped docs+logging instead):
   remaining dedicated rename tests `tst_rename2` and `tst_rename3`
   plus `tst_grp_rename` (the `renamegroup`/`run_grp_rename` pair
   folded into a self-contained C test); upstream-disabled rename
-  blocks are enabled where nxCDF passes, and the two cases still
-  broken (#398, #399) are commented with issue references — see
+  blocks are enabled where nxCDF passes. Sprint 1Z fixed the
+  phantom-dimscale and rename-collision defects those ports uncovered
+  (#398, #399 — every previously commented assertion is enabled), and
+  ported the remaining rename coverage: `tst_rehash` plus the rename
+  sections of `tst_grps`, `tst_vars2` and `tst_utf8` as
+  `tst_grps_rename`, `tst_vars2_rename` and `tst_utf8_rename` — see
   [nxcdf_renames](nxcdf_renames.md). Other string,
   fill and mixed-feature ports remain future suite expansion; this is
   not full upstream-suite completion.

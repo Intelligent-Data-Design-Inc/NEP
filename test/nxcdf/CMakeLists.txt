@@ -268,7 +268,10 @@ if(HAVE_NXCDF)
     # renamegroup/run_grp_rename.sh pair folded into a self-contained
     # C test (no ncgen/ncdump needed) but kept in nc_test4/ since it
     # derives from upstream code.
-    foreach(_nxcdf_rn tst_rename2 tst_rename3 tst_grp_rename)
+    # Sprint 1Z (issue #400): tst_rehash plus the extracted rename
+    # sections of tst_grps/tst_vars2/tst_utf8.
+    foreach(_nxcdf_rn tst_rename2 tst_rename3 tst_grp_rename tst_rehash
+        tst_grps_rename tst_vars2_rename tst_utf8_rename)
         add_executable(${_nxcdf_rn} nc_test4/${_nxcdf_rn}.c)
         target_link_libraries(${_nxcdf_rn} PRIVATE ncnxcdf ${NETCDF_LIBRARIES} ${NEP_HDF5_LIBRARIES})
         target_include_directories(${_nxcdf_rn} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/nc_test4 ${CMAKE_SOURCE_DIR}/src/nxcdf ${NETCDF_INCLUDE_DIRS} ${HDF5_INCLUDE_DIRS})

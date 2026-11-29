@@ -391,6 +391,15 @@ Plan: [docs/plan/v4.3.0-sprint1X-current-netcdf-c-release.md](plan/v4.3.0-sprint
 
 Plan: [docs/plan/v4.3.0-sprint1Y-rename-tests.md](plan/v4.3.0-sprint1Y-rename-tests.md)
 
+#### Sprint 1Z - Fix Rename Problems
+- #398: `nxcdf_break_coord_var` strips all dimscale markers (CLASS/NAME, not just `_Netcdf4Dimid`) from the former coord var's dataset — no phantom dimscale visible to upstream readers.
+- #399: `nc_rename_dim` dim→var-name merge verified after the #398 fix (phantom link was the blocker); `nc_rename_grp` on the root group returns `NC_EBADGRPID` where nxCDF controls it.
+- #400 ports: whole `tst_rehash.c` plus extracted rename blocks as `tst_grps_rename.c`/`tst_vars2_rename.c`/`tst_utf8_rename.c` under the nc_test4 shims; upstream-`#if 0` rename-across-redef case tried; new failures fixed in-sprint; #398/#399 commented assertions re-enabled, phantom checked through the upstream dispatcher.
+- Update `docs/nxcdf_renames.md` and the status doc; close #398/#399/#400.
+- Out of scope: CI coverage work (dropped — the 1S `nxcdf-coverage` job exists), full-file ports of `tst_grps`/`tst_vars2`/`tst_utf8`, compat-mode port runs, upstream `inq_ncid` id-0 quirk, release notes (Sprint 2).
+
+Plan: [docs/plan/v4.3.0-sprint1Z-fix-rename-problems.md](plan/v4.3.0-sprint1Z-fix-rename-problems.md)
+
 #### Sprint 2 - 
 - Tag v4.3.0 and write `docs/releases/v4.3.0.md` (HDF5 detection change, CMake 3.19 minimum, conda GeoTIFF, Sprint 1A nxCDF bfloat16 examples and `NEP_ZSTD_PLUGIN_DIR`, Sprint 1B typed small-float I/O and the `nc_*_bfloat16` functions, #376, Sprint 1C optimized benchmark results, the bfloat16 GDAS sample and `bfloat16_io_perf`, the #382 contiguous-layout fix, the fix for untyped `nc_put_var`/`nc_get_var`/`var1`/`vars` failing with `NC_EBADTYPE` on nxCDF, and Sprint 1K generic HDF5 filter support (`nc_def_var_filter`, szip/bzip2/zstd plugins, missing-plugin `NC_ENOFILTER`), and Sprint 1L reference types (`NC_REF_OBJECT`/`NC_REF_REGION` removed — a breaking API change — replaced by `NC_STD_REF`/`H5T_STD_REF` and the `nc_ref_*`/`nc_deref_*` API).
 - Spack: add `version("4.3.0")` with its sha256; update spack/spack-packages#5557 in place per `docs/spack.md` "Updating the upstream PR".

@@ -203,8 +203,7 @@ main(int argc, char **argv)
    {
       int ncid, dimid, varid;
       char file_name[NC_MAX_NAME + 1];
-      /* char name[NC_MAX_NAME + 1]; -- unused while the issue #399
-       * block below is commented out. */
+      char name[NC_MAX_NAME + 1];
 
       /* Create file with dim and associated coordinate var. */
       snprintf(file_name, sizeof(file_name), "%s_sync.nc", TEST_NAME);
@@ -230,23 +229,20 @@ main(int argc, char **argv)
       /* Now rename the dim to the same name as the var. After this
        * there will be one dataset, called DIM_NAME_END, which will be
        * a dimscale. */
-      /* NEP port note: commented out — the earlier coord-var rename
-       * leaves a phantom dimscale named "lo" squatting on the target
-       * name, so nc_rename_dim returns NC_ENAMEINUSE instead of
-       * merging the var into the dim's coordinate var. See NEP issues
-       * #398 (root cause) and #399. */
-      /* if (nc_rename_dim(ncid, dimid, DIM_NAME_END)) ERR; */
+      /* NEP port note: enabled — the phantom-dimscale bug that blocked
+       * this upstream (NEP issues #398/#399) is fixed in nxCDF. */
+      if (nc_rename_dim(ncid, dimid, DIM_NAME_END)) ERR;
       if (nc_close(ncid)) ERR;
 
       /* Reopen file and check, */
-      /* if (nc_open(file_name, NC_NXCDF | NC_WRITE, &ncid)) ERR; */
-      /* if (nc_inq_dimid(ncid, DIM_NAME_END, &dimid)) ERR; */
-      /* if (nc_inq_varid(ncid, VAR_NAME_END, &varid)) ERR; */
-      /* if (nc_inq_dimname(ncid, dimid, name)) ERR; */
-      /* if (strcmp(name, DIM_NAME_END)) ERR; */
-      /* if (nc_inq_varname(ncid, varid, name)) ERR; */
-      /* if (strcmp(name, VAR_NAME_END)) ERR; */
-      /* if (nc_close(ncid)) ERR; */
+      if (nc_open(file_name, NC_NXCDF | NC_WRITE, &ncid)) ERR;
+      if (nc_inq_dimid(ncid, DIM_NAME_END, &dimid)) ERR;
+      if (nc_inq_varid(ncid, VAR_NAME_END, &varid)) ERR;
+      if (nc_inq_dimname(ncid, dimid, name)) ERR;
+      if (strcmp(name, DIM_NAME_END)) ERR;
+      if (nc_inq_varname(ncid, varid, name)) ERR;
+      if (strcmp(name, VAR_NAME_END)) ERR;
+      if (nc_close(ncid)) ERR;
    }
    SUMMARIZE_ERR;
    fprintf(stderr,"*** test renaming non-coord var to same name as dim...");

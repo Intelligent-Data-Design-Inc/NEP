@@ -43,34 +43,61 @@ blocks:
   cleanly; the upstream shell test `run_grp_rename` is ported as the
   self-contained `tst_grp_rename` (no `ncgen`/`ncdump` needed).
 
-## Cases still broken in nxCDF
+## Cases fixed in Sprint 1Z
 
 - **Phantom dimscale after coordinate-variable rename**
-  (issue [#398](https://github.com/Intelligent-Data-Design-Inc/NEP/issues/398)).
-  Renaming a coordinate variable leaves a dim-scale-only dataset
-  named after the variable's *new* name on disk. nxCDF's own
-  `nc_inq_ndims` hides it, but the dataset exists: `nc_inq_dimid`
-  resolves the new name, and upstream readers see an extra dimension.
-  The `nc_inq_dimid(TMP_NAME) != NC_EBADDIM` assertions in
-  `tst_rename2`/`tst_rename3` are commented out pending the fix.
+  (issue [#398](https://github.com/Intelligent-Data-Design-Inc/NEP/issues/398),
+  fixed). Breaking a coordinate-variable relationship now strips all
+  scale markers (`_Netcdf4Dimid`, `CLASS`, `NAME`) from the former
+  shared dataset, so upstream readers no longer recover a phantom
+  dimension under the variable's link name. The detached dimension
+  gets a standalone scale under the dimension name.
 - **`nc_rename_dim` onto a name squatted by that phantom**
-  (issue [#399](https://github.com/Intelligent-Data-Design-Inc/NEP/issues/399)).
-  When the phantom dimscale occupies the target name, `nc_rename_dim`
-  returns `NC_ENAMEINUSE` instead of merging. Renaming a dim onto an
-  existing *plain* variable name works correctly; this failure is a
-  downstream symptom of #398 and is re-verified once that issue is
-  fixed.
+  (issue [#399](https://github.com/Intelligent-Data-Design-Inc/NEP/issues/399),
+  fixed). With #398 resolved, renaming a dimension onto the former
+  coordinate variable's name merges as upstream expects.
+  `nc_inq_grp_full_ncid("/")` returns the root group's ncid and
+  `nc_rename_grp` on the root ncid returns `NC_EBADGRPID`.
+- **Variable renamed onto an unrelated dimension's name.** nxCDF now
+  uses upstream's hidden-link scheme: the dimension keeps its scale
+  and the variable's dataset moves to `_nc4_non_coord_<name>`; the
+  public netCDF name stays `<name>` and is restored on open.
+- **Standalone scales marked for upstream readers.** Scales for
+  dimensions without a coordinate variable now carry upstream's
+  `NAME = "This is a netCDF dimension but not a netCDF variable."`
+  marker, so upstream readers do not invent a phantom variable for
+  them.
+
+## Rename semantics matching upstream
+
+- **Define mode is not required for renames.** `nc_rename_var`,
+  `nc_rename_dim`, and `nc_rename_att` apply directly in data mode;
+  a classic-model file rejects only a rename to a *longer* name with
+  `NC_ENOTINDEFINE`. `nc_rename_grp` re-enters define mode like
+  upstream.
+- **Name normalization.** Definition paths (`nc_def_dim`,
+  `nc_def_var`, `nc_put_att`, `nc_def_grp`) and `nc_rename_dim`/
+  `nc_rename_att` store the NFC-normalized form of names, as upstream
+  does; name lookups normalize their query first. Matching upstream,
+  `nc_rename_var` stores the name exactly as given without
+  normalization.
+- **Classic model is restored on open.** The `_nc3_strict` marker is
+  read at open so reopened files keep classic-model semantics.
 
 ## Test coverage
 
 | Test | Source | Notes |
 |------|--------|-------|
 | `tst_rename` | upstream `nc_test4/tst_rename.c` | Ported in Sprint 1L2; Charlie Zender's coord-dim/coord-var rename cases. |
-| `tst_rename2` | upstream `nc_test4/tst_rename2.c` | Sprint 1Y; dim renames, dim/var name collisions, varid stability; two assertions commented for #398/#399. |
-| `tst_rename3` | upstream `nc_test4/tst_rename3.c` | Sprint 1Y; upstream-disabled blocks enabled; `nc_inq_dimid(TMP_NAME)` checks commented for #398. |
+| `tst_rename2` | upstream `nc_test4/tst_rename2.c` | Sprint 1Y; dim renames, dim/var name collisions, varid stability; all assertions enabled in 1Z. |
+| `tst_rename3` | upstream `nc_test4/tst_rename3.c` | Sprint 1Y; upstream-disabled blocks enabled, including the `nc_inq_dimid(TMP_NAME)` phantom checks. |
 | `tst_grp_rename` | upstream `renamegroup.c` + `run_grp_rename.sh` | Sprint 1Y; folded into a self-contained C test — nested group renames with committed vlen/compound types, root-rename rejection. |
 | `tst_nxcdf_rename` | NEP | Group/dim/coord-var renames, long names, `NC_ENAMEINUSE`/`NC_EBADNAME`/`NC_EBADGRPID`/`NC_EPERM`, upstream-written files. |
+| `tst_rehash` | upstream `nc_test4/tst_rehash.c` | Sprint 1Z (#400); rename cases exercising the metadata hash index. |
+| `tst_grps_rename` | upstream `nc_test4/tst_grps.c` rename sections | Sprint 1Z (#400); group renames including path lookups. |
+| `tst_vars2_rename` | upstream `nc_test4/tst_vars2.c` rename sections | Sprint 1Z (#400); var/dim rename error codes and the data-mode classic `NC_ENOTINDEFINE` rule. |
+| `tst_utf8_rename` | upstream `nc_test4/tst_utf8.c` rename sections | Sprint 1Z (#400); UTF-8 rename normalization cases. |
 
-Rename calls also appear inside upstream feature tests not yet ported
-(`tst_rehash`, `tst_grps`, `tst_vars2`, `tst_utf8`, `tst_dims`) —
-tracked by issue [#400](https://github.com/Intelligent-Data-Design-Inc/NEP/issues/400).
+The non-rename remainder of `tst_grps.c`, `tst_vars2.c`, and
+`tst_utf8.c` stays with the suite-expansion backlog, tracked by issue
+[#400](https://github.com/Intelligent-Data-Design-Inc/NEP/issues/400).

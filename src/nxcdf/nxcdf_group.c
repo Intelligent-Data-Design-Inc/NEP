@@ -159,13 +159,14 @@ NXCDF_def_grp(int ncid, const char *name, int *grpidp)
     NC_GRP_INFO_T *grp = NULL;
     hid_t parent_g, child_g;
     int ret;
+    char norm_name[NC_MAX_NAME + 1];
 
     if ((ret = NXCDF_get_file(ncid, &h5, &file)))
         return ret;
     if ((ret = NXCDF_check_write_define(h5, file)))
         return ret;
     if (!name) return NC_EINVAL;
-    if ((ret = NC_check_name(name)))
+    if ((ret = nc4_check_name(name, norm_name)))
         return ret;
     if ((ret = get_grp_from_ncid(ncid, &h5, &parent)))
         return ret;
@@ -192,13 +193,14 @@ NXCDF_def_grp(int ncid, const char *name, int *grpidp)
                 H5Pclose(gcpl);
             return NC_EHDFERR;
         }
-        child_g = H5Gcreate2(parent_g, name, H5P_DEFAULT, gcpl, H5P_DEFAULT);
+        child_g = H5Gcreate2(parent_g, norm_name, H5P_DEFAULT, gcpl,
+                             H5P_DEFAULT);
         H5Pclose(gcpl);
     }
     if (child_g < 0)
         return NC_EHDFERR;
 
-    if ((ret = nc4_grp_list_add(h5, parent, (char *)name, &grp)))
+    if ((ret = nc4_grp_list_add(h5, parent, norm_name, &grp)))
         goto fail;
     if ((ret = attach_grp_hdf(grp, child_g)))
         goto fail;
@@ -267,7 +269,7 @@ NXCDF_inq_ncid(int ncid, const char *name, int *grpidp)
 
     if (!strcmp(name, "/")) {
         if (grpidp)
-            *grpidp = (int)h5->root_grp->hdr.id;
+            *grpidp = (ncid & 0xffff0000) | (int)h5->root_grp->hdr.id;
         return NC_NOERR;
     }
 
@@ -280,7 +282,10 @@ NXCDF_inq_ncid(int ncid, const char *name, int *grpidp)
     tok = strtok_r(path, "/", &saveptr);
     while (tok) {
         NC_GRP_INFO_T *child = NULL;
-        if ((ret = find_child_grp(grp, tok, &child)))
+        char norm_tok[NC_MAX_NAME + 1];
+        if ((ret = nc4_normalize_name(tok, norm_tok)))
+            return ret;
+        if ((ret = find_child_grp(grp, norm_tok, &child)))
             return ret;
         grp = child;
         tok = strtok_r(NULL, "/", &saveptr);

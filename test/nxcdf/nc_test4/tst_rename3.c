@@ -95,10 +95,7 @@ main(int argc, char **argv)
       if (dimid_in != dimid1) ERR;
       if (nc_inq_dimid(ncid, D2_NAME, &dimid_in)) ERR;
       if (dimid_in != dimid2) ERR;
-      /* NEP port note: commented out — renaming the coord var leaves a
-       * phantom dimscale dataset named "t1" on disk, so this returns
-       * success instead of NC_EBADDIM. See NEP issue #398. */
-      /* if (nc_inq_dimid(ncid, TMP_NAME, &dimid_in) != NC_EBADDIM) ERR; */
+      if (nc_inq_dimid(ncid, TMP_NAME, &dimid_in) != NC_EBADDIM) ERR;
       if (nc_inq_varid(ncid, TMP_NAME, &varid_in)) ERR;
       /* NEP port note: varid stability assertion enabled — upstream
        * leaves it commented out. */
@@ -118,9 +115,7 @@ main(int argc, char **argv)
       if (dimid_in != dimid1) ERR;
       if (nc_inq_dimid(ncid, D2_NAME, &dimid_in)) ERR;
       if (dimid_in != dimid2) ERR;
-      /* NEP port note: commented out — the phantom "t1" dimscale
-       * persists; see NEP issue #398. */
-      /* if (nc_inq_dimid(ncid, TMP_NAME, &dimid_in) != NC_EBADDIM) ERR; */
+      if (nc_inq_dimid(ncid, TMP_NAME, &dimid_in) != NC_EBADDIM) ERR;
       if (nc_inq_varid(ncid, TMP_NAME, &varid_in)) ERR;
       if (varid_in != varid1) ERR;
       if (nc_inq_varid(ncid, D1_NAME, &varid_in)) ERR;
