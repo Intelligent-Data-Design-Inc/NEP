@@ -2,16 +2,14 @@ schema_version: 1
 
 context:
   name: nep
-  version: "4.3.0.dev0"
+  version: "4.4.0.dev0"
 
 package:
   name: ${{ name }}
   version: ${{ version }}
 
-# BEGIN source
 source:
   path: ../..
-# END source
 
 build:
   number: 0

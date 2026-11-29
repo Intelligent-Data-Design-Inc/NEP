@@ -153,7 +153,7 @@ The project is structured as follows:
 - `/docs/releases` - Release notes for each version
 - `/.github/workflows` - CI/CD pipeline configurations
 - `/spack` - Spack overlay recipe and CI environment
-- `/conda` - Conda recipe and staged-recipes generator
+- `/conda` - Conda recipe (mirrors conda-forge/nep-feedstock)
 
 ## Compression Filter Design
 

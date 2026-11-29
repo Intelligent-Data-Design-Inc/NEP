@@ -275,19 +275,11 @@ All v4.3.0 Sprint 1 sub-sprints (1 through 1S) have landed; the backend
 is feature-complete for this cycle. What remains falls into three
 groups.
 
-### Release mechanics (Sprint 2, `docs/roadmap.md`)
+### Release (Sprint 2, `docs/roadmap.md`)
 
-- Tag v4.3.0 and write `docs/releases/v4.3.0.md` covering the HDF5
-  detection change, CMake 3.19 minimum, small-float/bfloat16 work,
-  generic filter support, reference types, and the `NC_REF_OBJECT`/
-  `NC_REF_REGION` → `NC_STD_REF` breaking change.
-- Spack: add `version("4.3.0")` with sha256; update
-  spack/spack-packages#5557 in place.
-- Conda (#374 part 2): update staged-recipes#34309 or the feedstock
-  depending on merge state; move the `conda.yml` lint step to the 4.3.0
-  tarball and set `context.version` to `4.3.1.dev0`.
-- README/prd/prfaq/conda-plan wording updates for GeoTIFF in 4.3.0;
-  document the deferrals in the release notes; close #374.
+Released 2026-11-29; see `docs/releases/v4.3.0.md`. Spack 4.3.0 is in
+the overlay and in spack/spack-packages#5557; conda-forge packages are
+built from `conda-forge/nep-feedstock`.
 
 ### Open issues (none release-blocking)
 
@@ -414,5 +406,5 @@ Owned by v4.3.0 Sprints 1L1–1R (see `docs/roadmap.md`), ordered by severity.
     `nxcdf_user_types` CTest label in both `nxcdf` and
     `nxcdf-sanitizers` CI jobs. String/mixed-feature ports remain
     future suite-expansion work.
-15. v4.3.0 Sprint 2 mechanics: tag, `docs/releases/v4.3.0.md`, Spack
-    4.3.0, conda-forge, README/PRD/PRFAQ updates.
+15. ~~v4.3.0 Sprint 2 mechanics: tag, `docs/releases/v4.3.0.md`, Spack
+    4.3.0, conda-forge, README/PRD/PRFAQ updates.~~ — released 2026-11-29.

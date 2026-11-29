@@ -1,7 +1,9 @@
 # GitHub Actions workflow for deploying Doxygen documentation to GitHub Pages
 #
 # This workflow builds the project documentation using Doxygen and deploys it
-# to GitHub Pages. It triggers on releases and manual dispatch.
+# to GitHub Pages. It runs on manual dispatch from main; the github-pages
+# environment only allows deployments from main, so release (tag) runs
+# would be rejected.
 #
 # Edward Hartnett, Intelligent Data Design, Inc., Nov 13, 2025
 
@@ -10,10 +12,6 @@ name: deploy_documentation
 on:
   # Allow manual triggering from Actions tab
   workflow_dispatch:
-
-  # Deploy docs automatically on release publication
-  release:
-    types: [ published ]
 
 # Required permissions for GitHub Pages deployment
 permissions:

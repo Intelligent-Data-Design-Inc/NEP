@@ -281,7 +281,7 @@ NEP can be installed using the [Spack](https://spack.io) package manager.
 
 ```bash
 # Latest stable release
-spack install nep@4.2.0
+spack install nep@4.3.0
 
 # Or install from the main branch
 spack install nep
@@ -297,12 +297,12 @@ legacy PDB support is enabled by default. Compression requires nep-compress.
 | `docs` | ON | Build Doxygen documentation (requires Doxygen) |
 | `fortran` | ON | Fortran format-reader tests (requires NetCDF-Fortran) |
 | `fits` | OFF | FITS reader — HST, JWST, Chandra (requires CFITSIO) |
-| `geotiff` | OFF | GeoTIFF reader — CF-1.8 CRS metadata (requires libgeotiff); needs `nep@main` or a release after 4.2.0 |
+| `geotiff` | OFF | GeoTIFF reader — CF-1.8 CRS metadata (requires libgeotiff); needs `nep@4.3.0:` (4.2.0 conflicts) |
 | `grib2` | OFF | GRIB2 reader — NWP model output (requires NCEPLIBS-g2c) |
 | `pds4` | OFF | PDS4 reader — planetary science (requires libxml2) |
 | `pdb` | ON | Legacy PDB reader — protein structures (no external library required) |
 | `mmcif` | OFF | PDBx/mmCIF reader — macromolecular structures (no external library required) |
-| `nxcdf` | OFF | nxCDF UDF backend (requires HDF5 2.1.1+) |
+| `nxcdf` | OFF | nxCDF UDF backend (requires HDF5 2.1.1+, `nep@4.3.0:`) |
 | `remoterefs` | OFF | nxCDF remote references over OPeNDAP/NCZarr (requires `+nxcdf` and `netcdf-c+dap`, `nep@4.3.0:`) |
 | `parallel` | OFF | Parallel I/O tests (requires MPI, HDF5+mpi, netcdf-c+mpi) |
 | `examples` | OFF | Example programs |
@@ -332,15 +332,14 @@ spack install nep+parallel
 
 ### Conda Installation
 
-Install the 4.2.0 package from conda-forge (Linux only):
+Install the 4.3.0 package from conda-forge (Linux only):
 
 ```bash
 conda install -c conda-forge nep
 ```
 
-The package includes the PDB, mmCIF, FITS and PDS4 readers; GeoTIFF is
-enabled starting with the 4.3.0 package. DICOM, GRIB2, CDF and nxCDF
-are excluded because they need packages or versions conda-forge does not
+The package includes the PDB, mmCIF, FITS, PDS4 and GeoTIFF readers.
+DICOM, GRIB2, CDF and nxCDF are excluded because they need packages or versions conda-forge does not
 provide.
 
 Register the readers with NetCDF-C by appending the installed `.ncrc`
@@ -360,10 +359,6 @@ export NCRCENV_RC="$CONDA_PREFIX/share/.ncrc"
 For LZ4/BZIP2 compression, install
 [nep-compress](https://github.com/captainkirk99/nep-compress)
 separately.
-
-The package is pending until
-[staged-recipes#34309](https://github.com/conda-forge/staged-recipes/pull/34309)
-merges.
 
 ---
 
