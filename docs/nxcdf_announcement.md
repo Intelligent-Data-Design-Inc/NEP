@@ -41,7 +41,8 @@ of the NetCDF Expansion Pack (NEP) v4.3.0. nxCDF is a drop-in replacement for ne
 
 ### Requirements
 
-- netcdf-c with the 64-slot UDF scheme (`main`, or 4.10.2 once released)
+- Unmodified NetCDF-C 4.10.1 or newer; both the released 10-slot UDF scheme
+  and the pinned 64-slot development revision are supported, using UDF9
 - HDF5 2.1.1 or newer
 - CMake build: `cmake -B build -DNEP_ENABLE_NXCDF=ON`
   (add `-DNEP_ENABLE_NXCDF_PARALLEL=ON` for MPI-IO)
@@ -86,7 +87,7 @@ format has never had:
   path) string pairs that point into OPeNDAP (DAP2/DAP4) datasets and
   NCZarr stores on other servers — resolved by nc_ref_open_remote() into
   an ordinary read-only session, so a netCDF file can act as a catalog of
-  remote data without copying a byte of it.
+  remote data without copying it.
 - SWMR (single-writer/multiple-reader) streaming for live data
   publication: one writer appends and flushes, independent readers
   refresh to see new records without reopening.
@@ -96,7 +97,10 @@ format has never had:
   strings, compression and filter plugins, quantization — plus a
   compatibility mode that produces files readable by unmodified netCDF-C.
 
-Requires the latest versions of HDF5 and netcdf-c. Feedback, bug reports, and contributions welcome.
+Requires HDF5 >=2.1.1 and unmodified NetCDF-C >=4.10.1. Both released 10-slot
+and development 64-slot UDF schemes are supported; nxCDF remains on UDF9.
+Rebuild NEP and applications when switching dependency encodings. Feedback,
+bug reports, and contributions welcome.
 
 https://github.com/Intelligent-Data-Design-Inc/NEP
 

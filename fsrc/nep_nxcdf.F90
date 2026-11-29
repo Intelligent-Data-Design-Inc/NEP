@@ -7,7 +7,7 @@ module nep_nxcdf
        nf90_char, nf90_float, nf90_double, nf90_inquire_variable, nf90_inquire_dimension
   implicit none
   private
-  integer, parameter, public :: nf90_nxcdf = ior(64,ishft(9,19)), nf90_netcdf4_model = 67108864
+  integer, parameter, public :: nf90_nxcdf = NEP_F_NXCDF_MODE, nf90_netcdf4_model = 67108864
   integer, parameter, public :: nf90_float16=17, nf90_bfloat16=18, nf90_float8_e4m3=19, nf90_float8_e5m2=20
   integer, parameter, public :: nf90_float6_e2m3=21, nf90_float6_e3m2=22, nf90_float4_e2m1=23
   integer, parameter, public :: nf90_complex=24, nf90_doublecomplex=25

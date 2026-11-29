@@ -24,7 +24,12 @@ main(void)
     }
 
     dispatch = NC_NXCDF_initialize();
-    if (!dispatch || dispatch->model != NC_FORMATX_UDF9 ||
+    if (!dispatch || dispatch->model !=
+#if NC_MAX_UDF_FORMATS == 10
+        NC_FORMATX_NC_HDF5 ||
+#else
+        NC_FORMATX_UDF9 ||
+#endif
         dispatch->dispatch_version != NC_DISPATCH_VERSION) {
         fprintf(stderr, "nxCDF returned an invalid dispatch table\n");
         return 1;

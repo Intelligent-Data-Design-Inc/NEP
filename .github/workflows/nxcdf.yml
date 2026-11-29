@@ -7,10 +7,16 @@ on:
 
 jobs:
   nxcdf:
-    name: nxcdf
+    name: nxcdf (${{ matrix.netcdf.label }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        netcdf:
+          - {label: release-4.10.1, ref: v4.10.1, slots: 10}
+          - {label: development-64, ref: 5baa62e6966d3e505b895574dafbd531a4aed360, slots: 64}
     env:
-      NETCDF_SHA: 5baa62e6966d3e505b895574dafbd531a4aed360
+      NETCDF_SHA: ${{ matrix.netcdf.ref }}
       DEPS: ${{ github.workspace }}/deps
       PKG_CONFIG_PATH: ${{ github.workspace }}/deps/lib/pkgconfig
       LD_LIBRARY_PATH: ${{ github.workspace }}/deps/lib
@@ -26,31 +32,44 @@ jobs:
           echo "compiler=$(gcc -dumpfullversion)-gfortran-$(gfortran -dumpfullversion)" >> "$GITHUB_OUTPUT"
           cmake --version
           doxygen --version
+          dot -V
       - name: Cache dependencies
         id: dependencies
         uses: actions/cache@v4
         with:
           path: deps
-          key: nxcdf-${{ runner.os }}-${{ runner.arch }}-gcc-${{ steps.tools.outputs.compiler }}-hdf5-2.1.1-netcdf-${{ env.NETCDF_SHA }}-fortran-4.6.2-1
+          key: nxcdf-${{ runner.os }}-${{ runner.arch }}-gcc-${{ steps.tools.outputs.compiler }}-hdf5-2.1.1-netcdf-${{ env.NETCDF_SHA }}-fortran-4.6.2-assertions-2
       - name: Build HDF5, NetCDF-C and NetCDF-Fortran
         if: steps.dependencies.outputs.cache-hit != 'true'
         run: |
+          set -o pipefail
           curl --head --max-time 10 --retry 2 --retry-delay 5 https://github.com
           curl -L --fail --max-time 120 --retry 2 --retry-delay 5 https://github.com/HDFGroup/hdf5/archive/refs/tags/2.1.1.tar.gz -o hdf5.tar.gz
           tar -xzf hdf5.tar.gz
-          cmake -S hdf5-2.1.1 -B hdf5-2.1.1/build -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=ON -DBUILD_TESTING=OFF -DHDF5_BUILD_HL_LIB=ON -DHDF5_ENABLE_ZLIB_SUPPORT=ON
+          cmake -S hdf5-2.1.1 -B hdf5-2.1.1/build -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_BUILD_TYPE=Debug -DBUILD_SHARED_LIBS=ON -DBUILD_TESTING=OFF -DHDF5_BUILD_HL_LIB=ON -DHDF5_ENABLE_ZLIB_SUPPORT=ON
           cmake --build hdf5-2.1.1/build --parallel 2
           cmake --install hdf5-2.1.1/build
           curl -L --fail --max-time 120 --retry 2 --retry-delay 5 "https://github.com/Unidata/netcdf-c/archive/$NETCDF_SHA.tar.gz" -o netcdf.tar.gz
-          tar -xzf netcdf.tar.gz
-          cmake -S "netcdf-c-$NETCDF_SHA" -B "netcdf-c-$NETCDF_SHA/build" -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH="$DEPS" -DBUILD_SHARED_LIBS=ON -DNETCDF_ENABLE_HDF5=ON -DNETCDF_ENABLE_DAP=OFF -DNETCDF_ENABLE_NCZARR=OFF -DNETCDF_ENABLE_BYTERANGE=OFF -DNETCDF_ENABLE_TESTS=OFF -DNETCDF_ENABLE_EXAMPLES=OFF -DNETCDF_ENABLE_PLUGINS=ON
-          cmake --build "netcdf-c-$NETCDF_SHA/build" --parallel 2
-          cmake --install "netcdf-c-$NETCDF_SHA/build"
+          mkdir netcdf-src
+          tar -xzf netcdf.tar.gz -C netcdf-src --strip-components=1
+          cmake -S "netcdf-src" -B "netcdf-src/build" -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH="$DEPS" -DCMAKE_BUILD_TYPE=Debug -DBUILD_SHARED_LIBS=ON -DNETCDF_ENABLE_HDF5=ON -DNETCDF_ENABLE_DAP=OFF -DNETCDF_ENABLE_NCZARR=OFF -DNETCDF_ENABLE_BYTERANGE=OFF -DNETCDF_ENABLE_TESTS=OFF -DNETCDF_ENABLE_EXAMPLES=OFF -DNETCDF_ENABLE_PLUGINS=ON 2>&1 | tee netcdf-configure.log
+          ! grep -q 'Manually-specified variables were not used' netcdf-configure.log
+          cmake --build "netcdf-src/build" --parallel 2
+          cmake --install "netcdf-src/build"
           curl -L --fail --max-time 120 --retry 2 --retry-delay 5 https://github.com/Unidata/netcdf-fortran/archive/refs/tags/v4.6.2.tar.gz -o netcdf-fortran.tar.gz
           tar -xzf netcdf-fortran.tar.gz
           cmake -S netcdf-fortran-4.6.2 -B netcdf-fortran-4.6.2/build -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH="$DEPS" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DENABLE_TESTS=OFF -DENABLE_DOXYGEN=OFF
           cmake --build netcdf-fortran-4.6.2/build --parallel 2
           cmake --install netcdf-fortran-4.6.2/build
+      - name: Verify dependency scheme and linkage
+        run: |
+          set -o pipefail
+          echo "NetCDF-C: $NETCDF_SHA"
+          printf '#include <netcdf.h>\n#include <netcdf_dispatch.h>\n' | cc -E -dM -x c -I"$DEPS/include" - | tee netcdf-macros.log
+          grep -E '^#define (NC_MAX_UDF_FORMATS|NC_DISPATCH_VERSION) ' netcdf-macros.log
+          grep -Eq '^#define NC_MAX_UDF_FORMATS +${{ matrix.netcdf.slots }}$' netcdf-macros.log
+          ldd "$DEPS/lib/libnetcdf.so" | tee netcdf-linkage.log
+          grep -F "$DEPS/lib/libhdf5.so" netcdf-linkage.log
       - name: Configure
         run: |
           set -o pipefail
@@ -64,6 +83,8 @@ jobs:
       - name: Build and test
         run: |
           cmake --build build --parallel 2
+          ctest --test-dir build -L nxcdf_compat --output-on-failure --no-tests=error
+          ctest --test-dir build -L 'nxcdf_(controls|swmr|strings|ref)' --output-on-failure --no-tests=error
           ctest --test-dir build -R 'tst_nxcdf_(range|internal_convert|conv)|tst_nep_bfloat16' --output-on-failure
           ctest --test-dir build -L nxcdf_user_types --output-on-failure
           ctest --test-dir build -N -L nxcdf_fortran | tee fortran-tests.log
@@ -79,18 +100,25 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: nxcdf-logs
+          name: nxcdf-${{ matrix.netcdf.label }}-logs
           path: |
             configure.log
+            netcdf-*.log
             build/CMakeCache.txt
             build/Testing/Temporary/
             build/doc_build.log
 
   nxcdf-sanitizers:
-    name: nxcdf-sanitizers
+    name: nxcdf-sanitizers (${{ matrix.netcdf.label }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        netcdf:
+          - {label: release-4.10.1, ref: v4.10.1, slots: 10}
+          - {label: development-64, ref: 5baa62e6966d3e505b895574dafbd531a4aed360, slots: 64}
     env:
-      NETCDF_SHA: 5baa62e6966d3e505b895574dafbd531a4aed360
+      NETCDF_SHA: ${{ matrix.netcdf.ref }}
       DEPS: ${{ github.workspace }}/deps-san
       PKG_CONFIG_PATH: ${{ github.workspace }}/deps-san/lib/pkgconfig
       LD_LIBRARY_PATH: ${{ github.workspace }}/deps-san/lib
@@ -112,40 +140,56 @@ jobs:
         uses: actions/cache@v4
         with:
           path: deps-san
-          key: nxcdf-sanitizers-${{ runner.os }}-${{ runner.arch }}-gcc-${{ steps.tools.outputs.compiler }}-hdf5-2.1.1-netcdf-${{ env.NETCDF_SHA }}-1
+          key: nxcdf-sanitizers-${{ runner.os }}-${{ runner.arch }}-gcc-${{ steps.tools.outputs.compiler }}-hdf5-2.1.1-netcdf-${{ env.NETCDF_SHA }}-assertions-2
       - name: Build instrumented HDF5 and NetCDF-C
         if: steps.dependencies.outputs.cache-hit != 'true'
         run: |
+          set -o pipefail
           curl --head --max-time 10 --retry 2 --retry-delay 5 https://github.com
           curl -L --fail --max-time 120 --retry 2 --retry-delay 5 https://github.com/HDFGroup/hdf5/archive/refs/tags/2.1.1.tar.gz -o hdf5.tar.gz
           tar -xzf hdf5.tar.gz
-          cmake -S hdf5-2.1.1 -B hdf5-2.1.1/build -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_SHARED_LIBS=ON -DBUILD_TESTING=OFF -DHDF5_BUILD_HL_LIB=ON -DHDF5_ENABLE_ZLIB_SUPPORT=ON -DCMAKE_C_FLAGS="$SAN_FLAGS"
+          cmake -S hdf5-2.1.1 -B hdf5-2.1.1/build -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_BUILD_TYPE=Debug -DBUILD_SHARED_LIBS=ON -DBUILD_TESTING=OFF -DHDF5_BUILD_HL_LIB=ON -DHDF5_ENABLE_ZLIB_SUPPORT=ON -DCMAKE_C_FLAGS="$SAN_FLAGS"
           cmake --build hdf5-2.1.1/build --parallel 2
           cmake --install hdf5-2.1.1/build
           curl -L --fail --max-time 120 --retry 2 --retry-delay 5 "https://github.com/Unidata/netcdf-c/archive/$NETCDF_SHA.tar.gz" -o netcdf.tar.gz
-          tar -xzf netcdf.tar.gz
-          cmake -S "netcdf-c-$NETCDF_SHA" -B "netcdf-c-$NETCDF_SHA/build" -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH="$DEPS" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_SHARED_LIBS=ON -DNETCDF_ENABLE_HDF5=ON -DNETCDF_ENABLE_DAP=OFF -DNETCDF_ENABLE_NCZARR=OFF -DNETCDF_ENABLE_BYTERANGE=OFF -DNETCDF_ENABLE_TESTS=OFF -DNETCDF_ENABLE_EXAMPLES=OFF -DNETCDF_ENABLE_PLUGINS=ON -DCMAKE_C_FLAGS="$SAN_FLAGS"
-          cmake --build "netcdf-c-$NETCDF_SHA/build" --parallel 2
-          cmake --install "netcdf-c-$NETCDF_SHA/build"
+          mkdir netcdf-src
+          tar -xzf netcdf.tar.gz -C netcdf-src --strip-components=1
+          cmake -S "netcdf-src" -B "netcdf-src/build" -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH="$DEPS" -DCMAKE_BUILD_TYPE=Debug -DBUILD_SHARED_LIBS=ON -DNETCDF_ENABLE_HDF5=ON -DNETCDF_ENABLE_DAP=OFF -DNETCDF_ENABLE_NCZARR=OFF -DNETCDF_ENABLE_BYTERANGE=OFF -DNETCDF_ENABLE_TESTS=OFF -DNETCDF_ENABLE_EXAMPLES=OFF -DNETCDF_ENABLE_PLUGINS=ON -DCMAKE_C_FLAGS="$SAN_FLAGS" 2>&1 | tee netcdf-configure.log
+          ! grep -q 'Manually-specified variables were not used' netcdf-configure.log
+          cmake --build "netcdf-src/build" --parallel 2
+          cmake --install "netcdf-src/build"
+      - name: Verify dependency scheme and linkage
+        run: |
+          set -o pipefail
+          echo "NetCDF-C: $NETCDF_SHA"
+          printf '#include <netcdf.h>\n#include <netcdf_dispatch.h>\n' | cc -E -dM -x c -I"$DEPS/include" - | tee netcdf-macros.log
+          grep -E '^#define (NC_MAX_UDF_FORMATS|NC_DISPATCH_VERSION) ' netcdf-macros.log
+          grep -Eq '^#define NC_MAX_UDF_FORMATS +${{ matrix.netcdf.slots }}$' netcdf-macros.log
+          ldd "$DEPS/lib/libnetcdf.so" | tee netcdf-linkage.log
+          grep -F "$DEPS/lib/libhdf5.so" netcdf-linkage.log
       - name: Configure
         run: |
+          set -o pipefail
           "$DEPS/bin/nc-config" --all
-          cmake -S . -B build-san -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$DEPS" -DHDF5_ROOT="$DEPS" -DNEP_ENABLE_NXCDF=ON -DNEP_ENABLE_FORTRAN=OFF -DNEP_BUILD_EXAMPLES=OFF -DNEP_ENABLE_BENCHMARKS=OFF -DNEP_BUILD_DOCUMENTATION=OFF -DCMAKE_C_FLAGS="$SAN_FLAGS" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined" -DCMAKE_SHARED_LINKER_FLAGS="-fsanitize=address,undefined" 2>&1 | tee configure-san.log
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$DEPS" -DHDF5_ROOT="$DEPS" -DNEP_ENABLE_NXCDF=ON -DNEP_ENABLE_FORTRAN=OFF -DNEP_BUILD_EXAMPLES=OFF -DNEP_ENABLE_BENCHMARKS=OFF -DNEP_BUILD_DOCUMENTATION=OFF -DCMAKE_C_FLAGS="$SAN_FLAGS" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined" -DCMAKE_SHARED_LINKER_FLAGS="-fsanitize=address,undefined" 2>&1 | tee configure-san.log
       - name: Build and test under ASan/UBSan
         run: |
-          cmake --build build-san --parallel 2
-          ctest --test-dir build-san -R '^tst_nxcdf_(user_types|compound_arrays|vlen)$' --output-on-failure
-          ctest --test-dir build-san -L nxcdf_user_types --output-on-failure -j1
-          ctest --test-dir build-san --output-on-failure -j1
+          cmake --build build --parallel 2
+          ctest --test-dir build -L nxcdf_compat --output-on-failure --no-tests=error
+          ctest --test-dir build -L 'nxcdf_(controls|swmr|strings|ref)' --output-on-failure --no-tests=error
+          ctest --test-dir build -R '^tst_nxcdf_(user_types|compound_arrays|vlen)$' --output-on-failure
+          ctest --test-dir build -L nxcdf_user_types --output-on-failure -j1
+          ctest --test-dir build --output-on-failure -j1
       - name: Failure logs
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: nxcdf-sanitizers-logs
+          name: nxcdf-sanitizers-${{ matrix.netcdf.label }}-logs
           path: |
             configure-san.log
-            build-san/CMakeCache.txt
-            build-san/Testing/Temporary/
+            netcdf-*.log
+            build/CMakeCache.txt
+            build/Testing/Temporary/
 
   nxcdf-coverage:
     name: nxcdf-coverage
@@ -172,21 +216,24 @@ jobs:
         uses: actions/cache@v4
         with:
           path: deps
-          key: nxcdf-${{ runner.os }}-${{ runner.arch }}-gcc-${{ steps.tools.outputs.compiler }}-hdf5-2.1.1-netcdf-${{ env.NETCDF_SHA }}-fortran-4.6.2-1
+          key: nxcdf-${{ runner.os }}-${{ runner.arch }}-gcc-${{ steps.tools.outputs.compiler }}-hdf5-2.1.1-netcdf-${{ env.NETCDF_SHA }}-fortran-4.6.2-assertions-2
       - name: Build HDF5, NetCDF-C and NetCDF-Fortran
         if: steps.dependencies.outputs.cache-hit != 'true'
         run: |
+          set -o pipefail
           curl --head --max-time 10 --retry 2 --retry-delay 5 https://github.com
           curl -L --fail --max-time 120 --retry 2 --retry-delay 5 https://github.com/HDFGroup/hdf5/archive/refs/tags/2.1.1.tar.gz -o hdf5.tar.gz
           tar -xzf hdf5.tar.gz
-          cmake -S hdf5-2.1.1 -B hdf5-2.1.1/build -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=ON -DBUILD_TESTING=OFF -DHDF5_BUILD_HL_LIB=ON -DHDF5_ENABLE_ZLIB_SUPPORT=ON
+          cmake -S hdf5-2.1.1 -B hdf5-2.1.1/build -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_BUILD_TYPE=Debug -DBUILD_SHARED_LIBS=ON -DBUILD_TESTING=OFF -DHDF5_BUILD_HL_LIB=ON -DHDF5_ENABLE_ZLIB_SUPPORT=ON
           cmake --build hdf5-2.1.1/build --parallel 2
           cmake --install hdf5-2.1.1/build
           curl -L --fail --max-time 120 --retry 2 --retry-delay 5 "https://github.com/Unidata/netcdf-c/archive/$NETCDF_SHA.tar.gz" -o netcdf.tar.gz
-          tar -xzf netcdf.tar.gz
-          cmake -S "netcdf-c-$NETCDF_SHA" -B "netcdf-c-$NETCDF_SHA/build" -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH="$DEPS" -DBUILD_SHARED_LIBS=ON -DNETCDF_ENABLE_HDF5=ON -DNETCDF_ENABLE_DAP=OFF -DNETCDF_ENABLE_NCZARR=OFF -DNETCDF_ENABLE_BYTERANGE=OFF -DNETCDF_ENABLE_TESTS=OFF -DNETCDF_ENABLE_EXAMPLES=OFF -DNETCDF_ENABLE_PLUGINS=ON
-          cmake --build "netcdf-c-$NETCDF_SHA/build" --parallel 2
-          cmake --install "netcdf-c-$NETCDF_SHA/build"
+          mkdir netcdf-src
+          tar -xzf netcdf.tar.gz -C netcdf-src --strip-components=1
+          cmake -S "netcdf-src" -B "netcdf-src/build" -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH="$DEPS" -DCMAKE_BUILD_TYPE=Debug -DBUILD_SHARED_LIBS=ON -DNETCDF_ENABLE_HDF5=ON -DNETCDF_ENABLE_DAP=OFF -DNETCDF_ENABLE_NCZARR=OFF -DNETCDF_ENABLE_BYTERANGE=OFF -DNETCDF_ENABLE_TESTS=OFF -DNETCDF_ENABLE_EXAMPLES=OFF -DNETCDF_ENABLE_PLUGINS=ON 2>&1 | tee netcdf-configure.log
+          ! grep -q 'Manually-specified variables were not used' netcdf-configure.log
+          cmake --build "netcdf-src/build" --parallel 2
+          cmake --install "netcdf-src/build"
           curl -L --fail --max-time 120 --retry 2 --retry-delay 5 https://github.com/Unidata/netcdf-fortran/archive/refs/tags/v4.6.2.tar.gz -o netcdf-fortran.tar.gz
           tar -xzf netcdf-fortran.tar.gz
           cmake -S netcdf-fortran-4.6.2 -B netcdf-fortran-4.6.2/build -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH="$DEPS" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DENABLE_TESTS=OFF -DENABLE_DOXYGEN=OFF
@@ -195,14 +242,16 @@ jobs:
       - name: Configure with coverage instrumentation
         run: |
           "$DEPS/bin/nc-config" --all
-          cmake -S . -B build-cov -DCMAKE_PREFIX_PATH="$DEPS" -DHDF5_ROOT="$DEPS" -DNEP_ENABLE_NXCDF=ON -DNEP_ENABLE_FORTRAN=ON -DNEP_BUILD_EXAMPLES=OFF -DNEP_ENABLE_BENCHMARKS=OFF -DNEP_BUILD_DOCUMENTATION=OFF -DCMAKE_C_FLAGS="--coverage -fprofile-arcs -ftest-coverage -O0" -DCMAKE_Fortran_FLAGS="--coverage -O0" -DCMAKE_EXE_LINKER_FLAGS="--coverage" -DCMAKE_SHARED_LINKER_FLAGS="--coverage" 2>&1 | tee configure-cov.log
+          cmake -S . -B build -DCMAKE_PREFIX_PATH="$DEPS" -DHDF5_ROOT="$DEPS" -DNEP_ENABLE_NXCDF=ON -DNEP_ENABLE_FORTRAN=ON -DNEP_BUILD_EXAMPLES=OFF -DNEP_ENABLE_BENCHMARKS=OFF -DNEP_BUILD_DOCUMENTATION=OFF -DCMAKE_C_FLAGS="--coverage -fprofile-arcs -ftest-coverage -O0" -DCMAKE_Fortran_FLAGS="--coverage -O0" -DCMAKE_EXE_LINKER_FLAGS="--coverage" -DCMAKE_SHARED_LINKER_FLAGS="--coverage" 2>&1 | tee configure-cov.log
       - name: Build and test
         run: |
-          cmake --build build-cov --parallel 2
-          ctest --test-dir build-cov --output-on-failure
+          cmake --build build --parallel 2
+          ctest --test-dir build -L nxcdf_compat --output-on-failure --no-tests=error
+          ctest --test-dir build -L 'nxcdf_(controls|swmr|strings|ref)' --output-on-failure --no-tests=error
+          ctest --test-dir build --output-on-failure
       - name: Generate coverage report
         run: |
-          cd build-cov
+          cd build
           lcov --capture --directory . --output-file coverage.info --ignore-errors unused,gcov
           lcov --remove coverage.info '/usr/*' '*/deps/*' '*/test/*' '*/test_*/*' '*/ftest/*' '*/examples/*' '*/nc_test4/*' --output-file coverage_filtered.info --ignore-errors unused
           lcov --list coverage_filtered.info
@@ -210,7 +259,7 @@ jobs:
           genhtml coverage_filtered.info --output-directory coverage_html
       - name: Check coverage threshold
         run: |
-          cd build-cov
+          cd build
           COVERAGE=$(lcov --summary coverage_filtered.info 2>&1 | grep "lines" | awk '{print $2}' | sed 's/%//')
           echo "Code coverage: $COVERAGE%"
           if (( $(echo "$COVERAGE < 50" | bc -l) )); then
@@ -222,7 +271,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nxcdf-coverage
-          path: build-cov/coverage_html/
+          path: build/coverage_html/
           retention-days: 30
       - name: Failure logs
         if: failure()
@@ -231,5 +280,6 @@ jobs:
           name: nxcdf-coverage-logs
           path: |
             configure-cov.log
-            build-cov/CMakeCache.txt
-            build-cov/Testing/Temporary/
+            netcdf-*.log
+            build/CMakeCache.txt
+            build/Testing/Temporary/

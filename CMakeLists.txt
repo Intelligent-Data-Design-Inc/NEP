@@ -344,25 +344,31 @@ if(NOT DOCS_ONLY)
             message(FATAL_ERROR "NEP_ENABLE_NXCDF requires NetCDF-C 4.10.1 or newer with NC_UDF9 support")
         endif()
 
-        # nxCDF requires the 64-slot UDF scheme: the older 10-slot
-        # headers give UDF flags different values, and released
-        # netcdf-c <= 4.10.1 aborts in NC_reclaim_data for any UDF slot
-        # >= 2 (FILEINFOFLAGS covered only UDF0/UDF1). Both are fixed
-        # in the same upstream rework (netcdf-c 5a81fb791), so the
-        # macros are a correct proxy. NetCDF-C 4.10.2 is not released
-        # yet; use netcdf-c main until then.
+        # Released 10-slot headers need nxCDF's private metadata-model
+        # adaptation; newer headers classify all UDF metadata directly.
         include(CheckCSourceCompiles)
         set(_saved_cmake_required_includes "${CMAKE_REQUIRED_INCLUDES}")
         set(CMAKE_REQUIRED_INCLUDES "${NETCDF_INCLUDE_DIRS}")
         check_c_source_compiles("#include <netcdf.h>
-#if !defined(NC_UDF) || !defined(NC_MAX_UDF_FORMATS) || NC_MAX_UDF_FORMATS < 64
-#error nxCDF requires the 64-slot UDF scheme
+#include <netcdf_dispatch.h>
+#if !defined(NC_MAX_UDF_FORMATS) || NC_MAX_UDF_FORMATS != 10
+#error Not the released 10-slot UDF scheme
 #endif
-int main(void){ return 0; }" NETCDF_UDF64)
+int main(void){ NC_Dispatch dispatch = {0}; return dispatch.model + NC_FORMATX_UDF9 + NC_DISPATCH_VERSION; }" NETCDF_UDF10)
+        check_c_source_compiles("#include <netcdf.h>
+#include <netcdf_dispatch.h>
+#if !defined(NC_UDF) || !defined(NC_MAX_UDF_FORMATS) || NC_MAX_UDF_FORMATS < 64
+#error Not the 64-slot UDF scheme
+#endif
+int main(void){ NC_Dispatch dispatch = {0}; return dispatch.model + NC_FORMATX_UDF9 + NC_DISPATCH_VERSION; }" NETCDF_UDF64)
         set(CMAKE_REQUIRED_INCLUDES "${_saved_cmake_required_includes}")
         unset(_saved_cmake_required_includes)
-        if(NOT NETCDF_UDF64)
-            message(FATAL_ERROR "NEP_ENABLE_NXCDF requires NetCDF-C with the 64-slot UDF scheme (NetCDF-C >= 4.10.2; use netcdf-c main until it releases), but the headers at ${NETCDF_INCLUDE_DIRS} are the 10-slot scheme")
+        if(NETCDF_UDF10)
+            message(STATUS "nxCDF: 10-slot UDF scheme; legacy metadata-model adaptation enabled")
+        elseif(NETCDF_UDF64)
+            message(STATUS "nxCDF: 64-slot UDF scheme; native UDF metadata classification")
+        else()
+            message(FATAL_ERROR "nxCDF requires the released 10-slot or newer 64-slot NetCDF-C UDF scheme (headers: ${NETCDF_INCLUDE_DIRS})")
         endif()
         set(HAVE_NXCDF TRUE)
         message(STATUS "nxCDF backend: enabled")

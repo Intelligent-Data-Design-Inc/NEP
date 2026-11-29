@@ -13,6 +13,12 @@
 #include "netcdf_filter.h"
 #include "nxcdf_internal.h"
 
+#if NC_MAX_UDF_FORMATS == 10
+#define NXCDF_DISPATCH_MODEL NC_FORMATX_NC_HDF5
+#else
+#define NXCDF_DISPATCH_MODEL NC_FORMATX_NXCDF
+#endif
+
 /**
  * @brief The complete netCDF dispatch table for nxCDF.
  *
@@ -30,7 +36,7 @@
  * @ref nxcdf_architecture.
  */
 static const NC_Dispatch NXCDF_dispatcher = {
-    NC_FORMATX_NXCDF,
+    NXCDF_DISPATCH_MODEL,
     NC_DISPATCH_VERSION,
     NXCDF_create,
     NXCDF_open,

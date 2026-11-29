@@ -96,7 +96,7 @@ selected at run time with `NC_NXCDF`).
   `nc_create_par`/`nc_open_par` and `nc_var_par_access` on
   parallel-built HDF5 and NetCDF-C.
 - Built on the latest HDF5: Superblock v3 in native mode, requiring
-  HDF5 2.1.1 and netcdf-c with the 64-slot UDF scheme.
+  HDF5 2.1.1 and unmodified netcdf-c 4.10.1 or newer (10- and 64-slot UDF schemes).
 - An optional Fortran module `nep_nxcdf` provides mode/type
   constants and float16/bfloat16 I/O (see
   [nxcdf_fortran.md](docs/nxcdf_fortran.md)).
@@ -120,7 +120,7 @@ The companion book, [*Earth Observation in Practice: A Mission-by-Mission Guide 
 ### Build Requirements
 
 - **CMake >= 3.19**
-- **NetCDF-C >= 4.10.1** (required for UDF slots > 2, which NEP uses for FITS, CDF, and PDS4); nxCDF additionally requires the 64-slot UDF scheme (netcdf-c >= 4.10.2 or current main)
+- **Unmodified NetCDF-C >= 4.10.1**, including nxCDF; released 10-slot and development 64-slot UDF schemes are supported. Rebuild NEP, its Fortran module and applications when switching UDF encodings.
 - **HDF5 >= 1.14.0** for the format readers; **HDF5 2.1.1** required by nxCDF
 - C compiler and, optionally, a Fortran 90+ compiler
 - Doxygen and Graphviz (only if building documentation)
@@ -240,7 +240,7 @@ All format readers are independent — any combination can be enabled simultaneo
 | DICOM | `-DNEP_ENABLE_DICOM` | UDF6 | libdicom, libjpeg / libjpeg-turbo |
 | Legacy PDB | `-DNEP_ENABLE_PDB` | UDF7 | None (built-in fixed-column parser) |
 | PDBx/mmCIF | `-DNEP_ENABLE_MMCIF` | UDF8 | None (built-in CIF parser) |
-| nxCDF | `-DNEP_ENABLE_NXCDF` | UDF9 | HDF5 2.1.1, netcdf-c 64-slot UDF |
+| nxCDF | `-DNEP_ENABLE_NXCDF` | UDF9 | HDF5 >=2.1.1, NetCDF-C >=4.10.1 (10/64-slot UDF) |
 
 - NASA CDF library: https://spdf.gsfc.nasa.gov/pub/software/cdf/dist/latest/ (or `spack install cdf`)
 - CDF moved from UDF2 to UDF4 in v2.2.0; GRIB2 and CDF can now be enabled together.
@@ -252,7 +252,7 @@ All format readers are independent — any combination can be enabled simultaneo
 - **`-DNEP_ENABLE_PARALLEL_TESTS`** (default OFF): builds the parallel test programs and runs tests via `mpiexec -n 4`. Requires MPI and NetCDF-C with `NC_HAS_PARALLEL4`.
 
 nxCDF MPI-IO additionally requires `-DNEP_ENABLE_NXCDF_PARALLEL=ON`,
-parallel HDF5 2.1.1+ and parallel NetCDF-C with 64-slot UDF support. Create
+parallel HDF5 2.1.1+ and parallel NetCDF-C >=4.10.1 (10- or 64-slot UDF). Create
 with `NC_NXCDF|NC_NETCDF4`, open with `NC_NXCDF`, and use
 `nc_var_par_access` for per-variable collective/independent selection.
 Unlimited growth and filtered writes require collective access (independent

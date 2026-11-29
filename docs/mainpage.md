@@ -36,8 +36,8 @@ See **[Example Programs](examples.md)** — complete program listing by category
 ## Installation
 
 NEP requires:
-- NetCDF-C library (v4.10.1+) (required for UDF slots > 2 used by FITS, CDF, and PDS4). nxCDF additionally requires the 64-slot UDF headers — netcdf-c 4.10.2 once released, `main` until then.
-- HDF5 library (v1.10+) and its dependencies
+- Unmodified NetCDF-C library (v4.10.1+), including nxCDF: both released 10-slot and development 64-slot UDF schemes are supported. Rebuild NEP and applications when switching schemes.
+- HDF5 library (v1.14+; v2.1.1+ for nxCDF) and its dependencies
 - NetCDF-Fortran library (optional, for Fortran support)
 - NASA CDF library v3.9+ (optional, for CDF file reading)
 - libgeotiff and libtiff (optional, for GeoTIFF file reading; `--enable-geotiff`)

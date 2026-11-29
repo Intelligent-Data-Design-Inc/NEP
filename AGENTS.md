@@ -12,6 +12,8 @@ For MPI CI parity, configure a fresh build with `-DCMAKE_C_FLAGS="-Wall -Werror"
 
 Focused SWMR writer verification uses `ctest --test-dir build -L nxcdf_swmr --output-on-failure --no-tests=error`. Its raw-HDF5 reader helper is a separate executable launched by the writer test; build both targets (or the full build) before running it. These tests run in existing normal/sanitizer full suites, including serial sessions with a parallel-built HDF5 library.
 
+Focused dependency-compatibility verification uses `ctest --test-dir build -L nxcdf_compat --output-on-failure --no-tests=error`. Both unmodified NetCDF-C 4.10.1 (10 slots) and pinned development revision `5baa62e6966d3e505b895574dafbd531a4aed360` (64 slots) are supported; always configure a fresh `build` when switching schemes. The installed serial release uses `PKG_CONFIG_PATH=/usr/local/netcdf-c-4.10.1/lib/pkgconfig` together with `HDF5_ROOT=/usr/local/hdf5-2.1.1` and both matching library directories in `LD_LIBRARY_PATH`. Fortran needs its own pkg-config directory and must be built against the same C/HDF5 stack. Normal/sanitizer CI tests both schemes; both MPI CI jobs use released 4.10.1.
+
 ## Local MPI Dependencies
 
 Parallel HDF5 2.1.1 is installed in `/home/ed/local/hdf5-2.1.1_mpi`; NetCDF-C main is installed in `/home/ed/local/netcdf-c_mpi`. Both use `/usr/bin/mpicc` (Open MPI). Select these together with `HDF5_DIR=/home/ed/local/hdf5-2.1.1_mpi/cmake` and `PKG_CONFIG_PATH=/home/ed/local/netcdf-c_mpi/lib/pkgconfig`. For isolated upstream dependency tests, use `NCRCENV_RC=/dev/null` to avoid stale user UDF autoload entries and `OMPI_MCA_rmaps_base_oversubscribe=1` for tests requesting 16 ranks on this machine.
@@ -20,7 +22,7 @@ For nxCDF MPI verification, configure with `-DNEP_ENABLE_NXCDF=ON -DNEP_ENABLE_N
 
 ## MPICH Coverage
 
-`.github/workflows/ci-parallel-mpich.yml` runs the `nxcdf_parallel` label against a separate MPICH stack (MPICH + parallel HDF5 2.1.1 + NetCDF-C main), cached under `hdf5-mpich-install`/`netcdf-c-mpich-install` prefixes so it never mixes with the Open MPI stack. A local MPICH verification needs the same three-piece stack built with `mpicc.mpich` — `/home/ed/local/netcdf-c_mpich` is a NetCDF-C 4.8.2-development install with the old 10-slot UDF scheme and cannot host nxCDF. Configure as for Open MPI but with `-DCMAKE_C_COMPILER=mpicc.mpich` (add to `PATH` via `/usr/bin`) and the MPICH-stack `PKG_CONFIG_PATH`/`LD_LIBRARY_PATH`; no oversubscribe variable is needed.
+`.github/workflows/ci-parallel-mpich.yml` runs the `nxcdf_parallel` label against a separate MPICH stack (MPICH + parallel HDF5 2.1.1 + unmodified NetCDF-C 4.10.1), cached under `hdf5-mpich-install`/`netcdf-c-mpich-install` prefixes so it never mixes with the Open MPI stack. A local MPICH verification needs the same three-piece stack built with `mpicc.mpich` — `/home/ed/local/netcdf-c_mpich` is a NetCDF-C 4.8.2-development install with the old 10-slot UDF scheme and cannot host nxCDF. Configure as for Open MPI but with `-DCMAKE_C_COMPILER=mpicc.mpich` (add to `PATH` via `/usr/bin`) and the MPICH-stack `PKG_CONFIG_PATH`/`LD_LIBRARY_PATH`; no oversubscribe variable is needed.
 
 ## Conda
 

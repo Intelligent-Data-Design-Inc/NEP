@@ -1,6 +1,15 @@
 # Build file for the nxCDF test directory.
 
 if(HAVE_NXCDF)
+    add_executable(tst_nxcdf_udf_compat tst_nxcdf_udf_compat.c)
+    target_link_libraries(tst_nxcdf_udf_compat PRIVATE ncnxcdf ${NETCDF_LIBRARIES})
+    target_include_directories(tst_nxcdf_udf_compat PRIVATE ${NETCDF_INCLUDE_DIRS})
+    file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/udf_compat)
+    add_test(NAME tst_nxcdf_udf_compat COMMAND tst_nxcdf_udf_compat)
+    set_tests_properties(tst_nxcdf_udf_compat PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/udf_compat
+        LABELS nxcdf_compat
+        ENVIRONMENT "NCRCENV_RC=${CMAKE_BINARY_DIR}/.ncrc;NETCDF_RC=${CMAKE_BINARY_DIR};LD_LIBRARY_PATH=${_nep_test_ld_path}:$ENV{LD_LIBRARY_PATH}")
     add_executable(tst_nxcdf_swmr tst_nxcdf_swmr.c)
     target_link_libraries(tst_nxcdf_swmr PRIVATE ncnxcdf ${NETCDF_LIBRARIES} ${NEP_HDF5_LIBRARIES})
     target_include_directories(tst_nxcdf_swmr PRIVATE ${NETCDF_INCLUDE_DIRS} ${HDF5_INCLUDE_DIRS})
@@ -132,10 +141,9 @@ if(HAVE_NXCDF)
     target_link_libraries(tst_nxcdf_float16 PRIVATE ncnxcdf ${NETCDF_LIBRARIES} ${NEP_HDF5_LIBRARIES})
     target_include_directories(tst_nxcdf_float16 PRIVATE ${CMAKE_SOURCE_DIR}/src/nxcdf ${NETCDF_INCLUDE_DIRS} ${HDF5_INCLUDE_DIRS})
     add_test(NAME tst_nxcdf_float16 COMMAND tst_nxcdf_float16)
-    # These tests aborted on 10-slot netcdf-c because released
-    # FILEINFOFLAGS covered only UDF0/UDF1 (the USEFILEINFO assert in
-    # NC_reclaim_data); fixed upstream in 5a81fb791, and nxCDF now
-    # requires that 64-slot scheme at configure time.
+    # These tests cover the legacy FILEINFOFLAGS reclaim assertion;
+    # nxCDF's private metadata model supports released 10-slot headers
+    # as well as the newer 64-slot UDF scheme.
     set_tests_properties(tst_nxcdf_float16 PROPERTIES
         ENVIRONMENT "NCRCENV_RC=${CMAKE_BINARY_DIR}/.ncrc;NETCDF_RC=${CMAKE_BINARY_DIR};LD_LIBRARY_PATH=${_nep_test_ld_path}:$ENV{LD_LIBRARY_PATH}")
 

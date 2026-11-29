@@ -44,6 +44,20 @@ The CDF and DICOM readers are not available through Spack: there is no
 and no `gdcm` package for the DICOM dependencies. The recipe keeps the
 `cdf` variant commented out until #2797 merges.
 
+nxCDF requires unmodified NetCDF-C >=4.10.1 and HDF5 >=2.1.1; the overlay
+no longer imposes a separate 4.10.2 minimum for `+nxcdf`. Both the released
+10-slot and development 64-slot UDF schemes are supported without a new
+variant, plugin directory or install-layout change. Older 4.2.0 recipe behavior
+and the existing version-gated Fortran/parallel/remote-reference settings are
+unchanged. This dependency relaxation ships upstream in Sprint 2's next
+version-bump PR, following "Updating the upstream PR" below.
+
+The pinned CI package repository still needs the NetCDF-C 4.10.1 definition
+tracked in #6569 before release specs can concretize; CI retains `^netcdf-c@main`
+until that prerequisite is met. The spec check automatically exercises 4.10.1
+when the active package repository defines it; the nxCDF CMake CI jobs build
+unmodified released NetCDF-C directly in the meantime.
+
 ### Fortran Bindings and Format Tests
 
 On `main` and releases >=4.3.0, `+fortran+nxcdf` also installs

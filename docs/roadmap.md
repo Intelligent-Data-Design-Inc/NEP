@@ -372,6 +372,14 @@ Plan: [docs/plan/v4.3.0-sprint1V8-rename-nxcdf.md](plan/v4.3.0-sprint1V8-rename-
   - Remote access references allowing references to OPeNDAP and ncZarr datasets.
   - (Any others?)
 
+#### Sprint 1X - Must Work with Current netcdf-c Release
+- Support unmodified NetCDF-C 4.10.1 (10 UDF slots) and the pinned 64-slot development revision, preserving all currently supported nxCDF features and public UDF9 selection/inquiry.
+- Replace the 64-slot-only configure rejection with scheme detection; use a legacy private metadata-model adaptation, gated on public copy/reclaim, cleanup and full-suite verification. No dependency patches or disabled tests.
+- Make the Fortran mode constant match the selected C headers; test both versions in normal/sanitizer CI and 4.10.1 in both existing MPI jobs.
+- Relax the nxCDF-only Spack floor to the existing 4.10.1 minimum; update current docs, skills and announcements. This supersedes the prospective global 4.10.2 floor bump.
+- Out of scope: new features, cross-scheme binary compatibility, conda changes, benchmark reruns and historical rewrites; release notes, tag/publication and upstream Spack version bump remain Sprint 2.
+
+Plan: [docs/plan/v4.3.0-sprint1X-current-netcdf-c-release.md](plan/v4.3.0-sprint1X-current-netcdf-c-release.md)
 
 #### Sprint 2 - 
 - Tag v4.3.0 and write `docs/releases/v4.3.0.md` (HDF5 detection change, CMake 3.19 minimum, conda GeoTIFF, Sprint 1A nxCDF bfloat16 examples and `NEP_ZSTD_PLUGIN_DIR`, Sprint 1B typed small-float I/O and the `nc_*_bfloat16` functions, #376, Sprint 1C optimized benchmark results, the bfloat16 GDAS sample and `bfloat16_io_perf`, the #382 contiguous-layout fix, the fix for untyped `nc_put_var`/`nc_get_var`/`var1`/`vars` failing with `NC_EBADTYPE` on nxCDF, and Sprint 1K generic HDF5 filter support (`nc_def_var_filter`, szip/bzip2/zstd plugins, missing-plugin `NC_ENOFILTER`), and Sprint 1L reference types (`NC_REF_OBJECT`/`NC_REF_REGION` removed — a breaking API change — replaced by `NC_STD_REF`/`H5T_STD_REF` and the `nc_ref_*`/`nc_deref_*` API).

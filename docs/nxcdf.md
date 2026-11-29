@@ -1,6 +1,6 @@
 # nxCDF Backend
 
-nxCDF is a clean-room rewrite of the NetCDF-4/HDF5 backend delivered as a NEP User Defined Format (UDF) expansion pack. A UDF is a plug-in file format registered with netcdf-c's dispatch mechanism; current netcdf-c `main` provides 64 UDF slots (UDF0–UDF63), and nxCDF occupies slot 9 (`NC_UDF9`). The backend provides the full NetCDF-4 enhanced data model, variable I/O, storage features, and a set of new atomic types while coexisting with netcdf-c's built-in HDF5 backend. See [nxCDF Architecture](nxcdf_architecture.md) for how the dispatch table, per-object state, and hidden attributes fit together.
+nxCDF is a clean-room rewrite of the NetCDF-4/HDF5 backend delivered as a NEP User Defined Format (UDF) expansion pack. A UDF is a plug-in file format registered with netcdf-c's dispatch mechanism; released NetCDF-C 4.10.1 provides 10 UDF slots and the pinned development revision provides 64, and nxCDF occupies slot 9 (`NC_UDF9`) in both schemes. The backend provides the full NetCDF-4 enhanced data model, variable I/O, storage features, and a set of new atomic types while coexisting with netcdf-c's built-in HDF5 backend. See [nxCDF Architecture](nxcdf_architecture.md) for how the dispatch table, per-object state, and hidden attributes fit together.
 
 **Explicit selection required**: because HDF5 files already belong to netcdf-c's built-in NetCDF-4 backend, nxCDF does not register the HDF5 magic number. Open and create nxCDF files by passing `NC_NXCDF`.
 
@@ -48,8 +48,16 @@ cmake -B build -DNEP_ENABLE_NXCDF=ON
 ```
 
 **Dependencies:**
-- netcdf-c with the 64-slot UDF scheme (`NC_MAX_UDF_FORMATS >= 64`) and `NC_Dispatch` support (`NC_UDF9`) — netcdf-c 4.10.2 or newer once released; netcdf-c `main` until then. The older 10-slot headers are rejected at configure time.
+- Unmodified NetCDF-C >=4.10.1 with `NC_Dispatch` and `NC_UDF9` support. Released 4.10.1's 10-slot scheme and development revision `5baa62e6966d3e505b895574dafbd531a4aed360`'s 64-slot scheme are supported. CMake detects the scheme automatically; no dependency patch or feature-reduction option is required. This supersedes Sprint 1M's 64-slot-only policy.
 - HDF5 2.1.1 or newer (required).
+
+`NC_NXCDF` and `NC_FORMATX_NXCDF` come from the selected C headers. The Fortran
+`nf90_nxcdf` parameter is selected and checked against those headers at build
+time. Rebuild NEP, its Fortran module and applications when switching UDF
+encodings; cross-scheme binary compatibility is not supported. File-format and
+caller-owned allocation contracts are unchanged: reclaim dynamic results
+before closing the file. See [Architecture](nxcdf_architecture.md) for the
+legacy private metadata-model adaptation.
 
 nxCDF availability is advertised at compile time through `nep_meta.h`:
 

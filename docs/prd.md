@@ -506,7 +506,7 @@ Parallel I/O builds are tested in a separate CI workflow (`ci-parallel.yml`) wit
 ## 13. Dependencies
 
 ### 13.1 Core Dependencies
-- NetCDF-C v4.10.1+ (required; v4.10.2 or current main with the 64-slot UDF scheme for nxCDF)
+- Unmodified NetCDF-C v4.10.1+ (required, including nxCDF; released 10-slot and pinned development 64-slot UDF schemes supported)
 - HDF5 v1.14+ (required for format readers; nxCDF requires HDF5 2.1.1)
 - CMake v3.19+ (build)
 
@@ -766,7 +766,7 @@ cmake -B build -DNEP_ENABLE_NXCDF=ON
 
 ### 18.5 Dependencies
 
-- netcdf-c with the 64-slot UDF scheme (v4.10.2 or current main), built with UDF plugin and `NC_Dispatch` support (`NC_UDF9`).
+- Unmodified NetCDF-C >=4.10.1 with UDF plugin and `NC_Dispatch` support (`NC_UDF9`). Support covers released 4.10.1's 10-slot scheme and development revision `5baa62e6966d3e505b895574dafbd531a4aed360`'s 64-slot scheme, preserving existing feature and ownership contracts. Rebuild NEP, its Fortran module and applications when changing encodings; binaries are scheme-specific.
 - HDF5 2.1.1 (required).
 
 ### 18.6 Public API Additions
