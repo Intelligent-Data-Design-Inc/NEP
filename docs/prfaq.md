@@ -134,7 +134,7 @@ There is no magic-number dispatch for nxCDF because HDF5 files are already owned
 - **FITS Support (optional)**: CFITSIO (≥ 3.0; locally `/usr/local/cfitsio-4.6.4/`; CI: apt `libcfitsio-dev`)
 - **PDS4 Support (optional)**: libxml2 (`libxml2-dev` on Ubuntu)
 - **DICOM Support (optional)**: libdicom, libjpeg/libjpeg-turbo, libgdcm
-- **nxCDF Support (optional)**: HDF5 2.1.1 (required); netcdf-c with the 64-slot UDF scheme (v4.10.2 or current main) and `NC_UDF9` support
+- **nxCDF Support (optional)**: HDF5 >=2.1.1 and unmodified NetCDF-C >=4.10.1 with `NC_UDF9`; released 4.10.1 (10 slots) and the pinned development revision (64 slots) are supported. Rebuild NEP, its Fortran module and applications when switching UDF encodings.
 - **Build Tools**: CMake (v3.19+)
 - **Documentation (optional)**: Doxygen and Graphviz
 

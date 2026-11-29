@@ -26,7 +26,12 @@ main(void)
     }
 
     ret = nc_inq_user_format(NEP_UDF_NXCDF, &dispatch, NULL);
-    if (ret != NC_NOERR || !dispatch || dispatch->model != NC_FORMATX_UDF9) {
+    if (ret != NC_NOERR || !dispatch || dispatch->model !=
+#if NC_MAX_UDF_FORMATS == 10
+        NC_FORMATX_NC_HDF5) {
+#else
+        NC_FORMATX_UDF9) {
+#endif
         fprintf(stderr, "nxCDF UDF9 autoload failed: %s\n", nc_strerror(ret));
         return 1;
     }
@@ -37,6 +42,10 @@ main(void)
         fprintf(stderr, "autoload create failed: %s\n", nc_strerror(ret));
         return 1;
     }
+    int format, mode;
+    if (nc_inq_format_extended(ncid, &format, &mode) ||
+        format != NC_FORMATX_NXCDF || (mode & NC_NXCDF) != NC_NXCDF)
+        return 1;
     if (nc_close(ncid) != NC_NOERR ||
         nc_open("tst_nxcdf_autoload.h5", NC_NXCDF, &ncid) != NC_NOERR ||
         nc_close(ncid) != NC_NOERR) {

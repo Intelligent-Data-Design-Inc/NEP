@@ -9,8 +9,10 @@ guide is @ref md_docs_2nxcdf.
 
 netcdf-c lets third-party libraries register additional on-disk
 formats through *User Defined Format* (UDF) dispatch tables. The
-current netcdf-c `main` provides 64 UDF slots (UDF0–UDF63); each slot
-holds one format identifier and one dispatch table. NEP registers
+released NetCDF-C 4.10.1 provides 10 UDF slots (UDF0–UDF9), and the
+pinned development revision provides 64 (UDF0–UDF63). nxCDF supports both
+without patching NetCDF-C; each slot holds one format identifier and one
+dispatch table. NEP registers
 nxCDF in slot 9: the public constant `NC_NXCDF` is
 `NEP_UDF_NXCDF`, which is `NC_UDF9` (see `include/nep.h` and
 `include/nxcdf/nxcdf.h`).
@@ -49,6 +51,20 @@ fills that table three ways:
 
 The struct has no designated initializers, so table entries appear in
 exact positional order.
+
+On released 10-slot headers, `NXCDF_DISPATCH_MODEL` sets the table's private
+`model` field to `NC_FORMATX_NC_HDF5`: upstream's `USEFILEINFO` classification
+recognizes HDF5's shared `NC_FILE_INFO_T` metadata, but not UDF9. This allows
+public and internal recursive copy/reclaim and metadata teardown to use the
+correct type tree without changing the dependency. On 64-slot headers the
+table model remains `NC_FORMATX_NXCDF`. Registration and selection remain UDF9
+in both schemes, and `NXCDF_inq_format_extended` always reports the public
+`NC_FORMATX_NXCDF`, not the legacy private model. No HDF5 magic bytes or built-in
+dispatch entry is replaced. The existing extended-atomic cleanup still runs:
+classifying metadata does not teach upstream about nxCDF-only atomic types.
+`tst_nxcdf_udf_compat` covers public format inquiry, simultaneous built-in/nxCDF
+files, subgroup-owned recursive types and public copy/reclaim across reopen;
+normal and sanitizer CI run against both dependency revisions.
 
 ## Per-object state
 
@@ -223,9 +239,8 @@ fields; does not free the top-level buffer) or `nc_reclaim_data_all`
 (frees it too). The legacy `nc_free_vlen`/`nc_free_vlens`/
 `nc_free_string` helpers are flat-only. Reclaim must happen before
 `nc_close` — `NC_reclaim_data` needs valid file and type context, and
-on the 64-slot UDF scheme the controller resolves the UDF9 dispatch
-correctly (10-slot headers could abort, which is why the build
-requires the 64-slot scheme). On a failed variable read any
+both supported UDF schemes resolve the correct metadata tree, using the
+private dispatch-model adaptation described above on 10-slot headers. On a failed variable read any
 HDF5-allocated payloads are reclaimed recursively before the error is
 returned.
 
@@ -244,7 +259,7 @@ when mirrored into `var->fill_value`.
 
 `nxcdf_var_dapl` maps netCDF bytes/slots/float-preemption to HDF5 slots/bytes/double-preemption. Dataset creation and deferred rebuild use it; loaded variable handles are reopened with global NetCDF defaults. `nxcdf_reopen_var_cache` finds owned variable/scale aliases by object token, allocates its path/property lists before mutation, flushes writable files, closes all aliases, then reopens with the requested DAPL. On failure it attempts to restore the old access properties; no datasets or dimension attachments are recreated. Getters query live chunked DAPLs; pending/nonchunked variables retain their requests. Existing full-suite normal and sanitizer CI covers the `nxcdf_controls` focused tests.
 
-`NXCDF_rename_grp` validates normalized names and parent variable/group/type collisions, moves the HDF5 link, updates the parent child index and flushes. Open descendant IDs and object identities remain valid, and full-name inquiry derives new paths from the metadata tree. Native and NetCDF-4-model groups are supported; classic mode remains root-only. Unsupported memory, sharing and parallel flags are rejected by `NXCDF_check_mode` before filesystem side effects; image files remain deferred. Native serial SWMR writers use `NC_SWMR_WRITE` or `nc_start_swmr_write`; readers open with `NC_SWMR_READ` and call `nc_swmr_refresh`. Optional MPI-IO sessions use the Sprint 1V1 file plumbing and Sprint 1V2 per-variable access described below.
+`NXCDF_rename_grp` validates normalized names and parent variable/group/type collisions, moves the HDF5 link, updates the parent child index and flushes. Open descendant IDs and object identities remain valid, and full-name inquiry derives new paths from the metadata tree. Native and NetCDF-4-model groups are supported; classic mode remains root-only. See @ref nxcdf_renames for the full rename semantics and the cases still open. Unsupported memory, sharing and parallel flags are rejected by `NXCDF_check_mode` before filesystem side effects; image files remain deferred. Native serial SWMR writers use `NC_SWMR_WRITE` or `nc_start_swmr_write`; readers open with `NC_SWMR_READ` and call `nc_swmr_refresh`. Optional MPI-IO sessions use the Sprint 1V1 file plumbing and Sprint 1V2 per-variable access described below.
 
 ## SWMR writer lifecycle
 

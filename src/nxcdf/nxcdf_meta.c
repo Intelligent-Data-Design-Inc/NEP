@@ -317,6 +317,26 @@ static const char *reserved_atts[] = {
 };
 
 /**
+ * @brief Build the scale NAME for a dimension without a variable.
+ *
+ * Upstream marks a dimension scale that has no coordinate variable
+ * with a NAME attribute of `DIM_WITHOUT_VARIABLE` plus the dimension
+ * length; a scale whose NAME is anything else is read by upstream as
+ * a coordinate variable. The HDF5 link keeps the dimension's name.
+ *
+ * @param dim Dimension.
+ * @param namebuf Destination buffer.
+ * @param buflen Size of @p namebuf.
+ */
+static void
+nxcdf_dim_wo_var_name(const NC_DIM_INFO_T *dim, char *namebuf,
+                      size_t buflen)
+{
+    snprintf(namebuf, buflen, "%s%10d", DIM_WITHOUT_VARIABLE,
+             (int)dim->len);
+}
+
+/**
  * @brief Test whether an attribute name is reserved for internal use.
  *
  * See #reserved_atts. Used to hide nxCDF bookkeeping attributes
@@ -1416,6 +1436,7 @@ NXCDF_def_dim(int ncid, const char *name, size_t len, int *idp)
     hsize_t chunk = 1;
     int assignedid;
     int ret;
+    char norm_name[NC_MAX_NAME + 1];
 
     /* Validate, allocate the in-memory dim record, then create the
      * dimension-scale dataset (chunked+unlimited for len==0) and write
@@ -1427,11 +1448,13 @@ NXCDF_def_dim(int ncid, const char *name, size_t len, int *idp)
     if ((ret = NXCDF_check_write_define(h5, file)))
         return ret;
     if (!name) return NC_EINVAL;
-    if ((ret = NC_check_name(name)))
+    /* Upstream stores the NFC-normalized form of every name, so
+     * lookups (which normalize their query) find it. */
+    if ((ret = nc4_check_name(name, norm_name)))
         return ret;
-    if ((ret = nc4_check_dup_name(grp, (char *)name)))
+    if ((ret = nc4_check_dup_name(grp, norm_name)))
         return ret;
-    if (ncindexlookup(grp->dim, (char *)name))
+    if (ncindexlookup(grp->dim, norm_name))
         return NC_ENAMEINUSE;
 
     /* Classic model: at most one unlimited dimension. */
@@ -1452,7 +1475,7 @@ NXCDF_def_dim(int ncid, const char *name, size_t len, int *idp)
         return NC_ENOMEM;
 
     assignedid = h5->next_dimid;
-    if ((ret = nc4_dim_list_add(grp, name, len, assignedid, &dim)))
+    if ((ret = nc4_dim_list_add(grp, norm_name, len, assignedid, &dim)))
         goto fail;
     dim->unlimited = (len == 0);
     dim->format_dim_info = dinfo;
@@ -1474,7 +1497,7 @@ NXCDF_def_dim(int ncid, const char *name, size_t len, int *idp)
         if ((space = H5Screate_simple(1, &cur, NULL)) < 0)
             goto fail;
     }
-    dinfo->hdf_dataset = H5Dcreate2(hdf_grp, name, dtype, space,
+    dinfo->hdf_dataset = H5Dcreate2(hdf_grp, norm_name, dtype, space,
                                     H5P_DEFAULT, (dcpl >= 0) ? dcpl : H5P_DEFAULT,
                                     H5P_DEFAULT);
     if (dinfo->hdf_dataset < 0) {
@@ -1482,12 +1505,20 @@ NXCDF_def_dim(int ncid, const char *name, size_t len, int *idp)
         goto fail;
     }
 
-    if ((ret = write_string_att(dinfo->hdf_dataset, "CLASS",
-                                NXCDF_DIMCLASS)) ||
-        (ret = write_string_att(dinfo->hdf_dataset, "NAME", name)) ||
-        (ret = write_int_att(dinfo->hdf_dataset, NXCDF_DIMID_ATT,
-                             assignedid)))
-        goto fail;
+    {
+        /* A fresh dimension has no coordinate variable yet, so the
+         * scale gets the upstream DIM_WITHOUT_VARIABLE marker name;
+         * the coord-var swap in def_var replaces this dataset. */
+        char wo_name[NC_MAX_NAME + 1];
+        nxcdf_dim_wo_var_name(dim, wo_name, sizeof(wo_name));
+        if ((ret = write_string_att(dinfo->hdf_dataset, "CLASS",
+                                    NXCDF_DIMCLASS)) ||
+            (ret = write_string_att(dinfo->hdf_dataset, "NAME",
+                                    wo_name)) ||
+            (ret = write_int_att(dinfo->hdf_dataset, NXCDF_DIMID_ATT,
+                                 assignedid)))
+            goto fail;
+    }
 
     if (idp)
         *idp = assignedid;
@@ -1594,6 +1625,7 @@ NXCDF_def_var(int ncid, const char *name, nc_type xtype, int ndims,
     int coordinate = 0;
     int i;
     int ret;
+    char norm_name[NC_MAX_NAME + 1];
 
     /* Validate name/type/mode, build the NC_VAR_INFO_T, then create
      * the HDF5 dataset (coordinate variables replace their
@@ -1616,9 +1648,11 @@ NXCDF_def_var(int ncid, const char *name, nc_type xtype, int ndims,
     if (ndims < 0 || ndims > NC_MAX_VAR_DIMS)
         return NC_EINVAL;
     if (!name) return NC_EINVAL;
-    if ((ret = NC_check_name(name)))
+    /* Store the NFC-normalized name, as upstream does; lookups
+     * normalize their query before comparing. */
+    if ((ret = nc4_check_name(name, norm_name)))
         return ret;
-    if ((ret = nc4_check_dup_name(grp, (char *)name)))
+    if ((ret = nc4_check_dup_name(grp, norm_name)))
         return ret;
     /* For non-scalar vars, dim IDs must be provided. */
     if (ndims && !dimidsp)
@@ -1630,7 +1664,7 @@ NXCDF_def_var(int ncid, const char *name, nc_type xtype, int ndims,
     if (!(vinfo = calloc(1, sizeof(*vinfo))))
         return NC_ENOMEM;
 
-    if ((ret = nc4_var_list_add(grp, name, ndims, &var)))
+    if ((ret = nc4_var_list_add(grp, norm_name, ndims, &var)))
         goto fail;
     if (xtype >= NC_FIRSTUSERTYPEID) {
         /* The variable shares the group's type record — the
@@ -1704,7 +1738,7 @@ NXCDF_def_var(int ncid, const char *name, nc_type xtype, int ndims,
         return NC_NOERR;
     }
 
-    coordinate = ndims == 1 && !strcmp(name, var->dim[0]->hdr.name) &&
+    coordinate = ndims == 1 && !strcmp(norm_name, var->dim[0]->hdr.name) &&
                  var->dim[0]->container == grp;
     if ((ret = NXCDF_map_hdf_type(xtype, &hdf_type)))
         goto fail;
@@ -1753,21 +1787,21 @@ NXCDF_def_var(int ncid, const char *name, nc_type xtype, int ndims,
             goto fail;
         H5Dclose(dinfo->hdf_dataset);
         dinfo->hdf_dataset = -1;
-        if (H5Ldelete(hdf_grp, name, H5P_DEFAULT) < 0)
+        if (H5Ldelete(hdf_grp, norm_name, H5P_DEFAULT) < 0)
             { ret = NC_EHDFERR; goto fail; }
-        dinfo->hdf_dataset = H5Dcreate2(hdf_grp, name, hdf_type, space,
+        dinfo->hdf_dataset = H5Dcreate2(hdf_grp, norm_name, hdf_type, space,
                                         H5P_DEFAULT, dcpl >= 0 ? dcpl : H5P_DEFAULT,
                                         dapl);
-        if (dinfo->hdf_dataset < 0 || H5DSset_scale(dinfo->hdf_dataset, name) < 0 ||
+        if (dinfo->hdf_dataset < 0 || H5DSset_scale(dinfo->hdf_dataset, norm_name) < 0 ||
             (ret = write_int_att(dinfo->hdf_dataset, NXCDF_DIMID_ATT,
                                  var->dimids[0])))
             { if (!ret) ret = NC_EHDFERR; goto fail; }
         if ((ret = nxcdf_reattach_dim(grp, var->dim[0], -1,
                                   dinfo->hdf_dataset, var)))
             goto fail;
-        vinfo->hdf_dataset = H5Dopen2(hdf_grp, name, dapl);
+        vinfo->hdf_dataset = H5Dopen2(hdf_grp, norm_name, dapl);
     } else {
-        vinfo->hdf_dataset = H5Dcreate2(hdf_grp, name, hdf_type, space,
+        vinfo->hdf_dataset = H5Dcreate2(hdf_grp, norm_name, hdf_type, space,
                                         H5P_DEFAULT, dcpl >= 0 ? dcpl : H5P_DEFAULT,
                                         dapl);
     }
@@ -1998,7 +2032,13 @@ nxcdf_create_var_dataset(NC_VAR_INFO_T *var, NC_FILE_INFO_T *h5,
     hsize_t chunks[NC_MAX_VAR_DIMS];
     int has_unlimited = 0;
     int coordinate = 0;
+    const char *dset_name;
     int i, ret;
+
+    /* A variable whose netCDF name collides with a dimension it does
+     * not coordinate is stored under its hidden `_nc4_non_coord_`
+     * link — address the dataset, not the netCDF name. */
+    dset_name = var->alt_name ? var->alt_name : var->hdr.name;
 
     coordinate = (var->ndims == 1 &&
                   !strcmp(var->hdr.name, var->dim[0]->hdr.name) &&
@@ -2064,7 +2104,7 @@ nxcdf_create_var_dataset(NC_VAR_INFO_T *var, NC_FILE_INFO_T *h5,
                 dinfo->hdf_dataset = -1;
             }
         }
-        H5Ldelete(hdf_grp, var->hdr.name, H5P_DEFAULT);
+        H5Ldelete(hdf_grp, dset_name, H5P_DEFAULT);
     } H5E_END_TRY;
 
     /* Atomic variables map their type directly; user-defined types
@@ -2154,7 +2194,7 @@ nxcdf_create_var_dataset(NC_VAR_INFO_T *var, NC_FILE_INFO_T *h5,
         if (vinfo->hdf_dataset < 0)
             { ret = NC_EHDFERR; goto fail; }
     } else {
-        vinfo->hdf_dataset = H5Dcreate2(hdf_grp, var->hdr.name, hdf_type, space,
+        vinfo->hdf_dataset = H5Dcreate2(hdf_grp, dset_name, hdf_type, space,
                                         H5P_DEFAULT, dcpl, dapl);
         if (vinfo->hdf_dataset < 0)
             { ret = NC_EHDFERR; goto fail; }
@@ -2216,7 +2256,7 @@ fail:
     H5E_BEGIN_TRY { if (vinfo && vinfo->hdf_dataset >= 0) H5Dclose(vinfo->hdf_dataset); } H5E_END_TRY;
     if (vinfo)
         vinfo->hdf_dataset = -1;
-    H5E_BEGIN_TRY { H5Ldelete(hdf_grp, var->hdr.name, H5P_DEFAULT); } H5E_END_TRY;
+    H5E_BEGIN_TRY { H5Ldelete(hdf_grp, dset_name, H5P_DEFAULT); } H5E_END_TRY;
     if (dapl >= 0)
         H5Pclose(dapl);
     if (hdf_type >= 0)
@@ -2822,15 +2862,16 @@ NXCDF_put_att(int ncid, int varid, const char *name, nc_type datatype,
     int pending = 0;
     int range_error = 0;
     int ret;
+    char norm_name[NC_MAX_NAME + 1];
 
     if ((ret = NXCDF_get_file(ncid, &h5, &file)))
         return ret;
     if ((ret = NXCDF_check_write_define(h5, file)))
         return ret;
     if (!name) return NC_EINVAL;
-    if ((ret = NC_check_name(name)))
+    if ((ret = nc4_check_name(name, norm_name)))
         return ret;
-    if (is_reserved_att(name) && strcmp(name, NC_FillValue))
+    if (is_reserved_att(norm_name) && strcmp(norm_name, NC_FillValue))
         return NC_EBADNAME;
     if (varid == NC_GLOBAL) {
         /* A subgroup ncid's global attributes live on that group, so
@@ -2862,7 +2903,7 @@ NXCDF_put_att(int ncid, int varid, const char *name, nc_type datatype,
             return ret;
     }
 
-    if (var && !strcmp(name, NC_FillValue)) {
+    if (var && !strcmp(norm_name, NC_FillValue)) {
         /* Upstream routes variable _FillValue attributes through the
          * fill machinery: exactly one value of the variable's type,
          * and no changes after data have been written. */
@@ -2899,7 +2940,7 @@ NXCDF_put_att(int ncid, int varid, const char *name, nc_type datatype,
             if (ret) { free(data); return ret; }
         }
     }
-    if (var && !strcmp(name, NC_FillValue)) {
+    if (var && !strcmp(norm_name, NC_FillValue)) {
         /* Mirror the value into var->fill_value; a pre-commit variable
          * is marked dirty so the `_enddef` rebuild carries it in the
          * DCPL fill message too. Once the dataset is committed the
@@ -2954,13 +2995,13 @@ NXCDF_put_att(int ncid, int varid, const char *name, nc_type datatype,
     /* Replace an existing attribute of the same name. Upstream keeps
      * the attribute's index position, so the record is deleted and a
      * new one reinserted at the same slot rather than appended. */
-    if ((att = find_att(list, name))) {
+    if ((att = find_att(list, norm_name))) {
         size_t pos;
         for (pos = 0; pos < ncindexsize(list); pos++)
             if (ncindexith(list, pos) == (NC_OBJ *)att)
                 break;
         nxcdf_att_list_del(list, att);
-        if ((ret = add_att(list, var ? &var->hdr : &grp->hdr, grp, name,
+        if ((ret = add_att(list, var ? &var->hdr : &grp->hdr, grp, norm_name,
                            datatype, len, data, &att)))
             goto fail;
         ncindexidel(list, ncindexsize(list) - 1);
@@ -2977,7 +3018,7 @@ NXCDF_put_att(int ncid, int varid, const char *name, nc_type datatype,
         } else if ((ret = nxcdf_rewrite_atts(loc, list, grp)))
             goto fail;
     } else {
-        if ((ret = add_att(list, var ? &var->hdr : &grp->hdr, grp, name,
+        if ((ret = add_att(list, var ? &var->hdr : &grp->hdr, grp, norm_name,
                            datatype, len, data, &att)))
             goto fail;
         if (pending) {
@@ -3054,7 +3095,13 @@ NXCDF_inq_att(int ncid, int varid, const char *name, nc_type *xtypep,
                                    NULL, NULL);
     if ((ret = get_att_context(grp, var, &list, &loc)))
         return ret;
-    if (!(att = find_att(list, name)))
+    {
+        char norm_name[NC_MAX_NAME + 1];
+        if ((ret = nc4_normalize_name(name, norm_name)))
+            return ret;
+        att = find_att(list, norm_name);
+    }
+    if (!att)
         return NC_ENOTATT;
     if (xtypep)
         *xtypep = att->nc_typeid;
@@ -3112,7 +3159,13 @@ NXCDF_inq_attid(int ncid, int varid, const char *name, int *attnump)
                                    attnump, NULL);
     if ((ret = get_att_context(grp, var, &list, &loc)))
         return ret;
-    if (!(att = find_att(list, name)))
+    {
+        char norm_name[NC_MAX_NAME + 1];
+        if ((ret = nc4_normalize_name(name, norm_name)))
+            return ret;
+        att = find_att(list, norm_name);
+    }
+    if (!att)
         return NC_ENOTATT;
     if (attnump)
         *attnump = (int)att->hdr.id;
@@ -3172,7 +3225,13 @@ NXCDF_get_att(int ncid, int varid, const char *name, void *value,
     if ((ret = get_att_context(grp, var, &list, &loc)))
         return ret;
 
-    if (!(att = find_att(list, name)))
+    {
+        char norm_name[NC_MAX_NAME + 1];
+        if ((ret = nc4_normalize_name(name, norm_name)))
+            return ret;
+        att = find_att(list, norm_name);
+    }
+    if (!att)
         return NC_ENOTATT;
 
     if (att->len && !value) return NC_EINVAL;
@@ -3254,15 +3313,19 @@ NXCDF_rename_att(int ncid, int varid, const char *name, const char *newname)
     NC_VAR_INFO_T *var = NULL;
     NC_ATT_INFO_T *att;
     int ret;
+    char norm_name[NC_MAX_NAME + 1];
+    char norm_newname[NC_MAX_NAME + 1];
 
     if ((ret = NXCDF_get_file(ncid, &h5, &file)))
         return ret;
-    if ((ret = NXCDF_check_write_define(h5, file)))
-        return ret;
+    /* Upstream renames attributes directly in data mode; only a
+     * longer name in a classic-model file requires define mode. */
+    if (file->no_write || file->swmr_active)
+        return NC_EPERM;
     if (!newname) return NC_EINVAL;
-    if ((ret = NC_check_name(newname)))
+    if ((ret = nc4_check_name(newname, norm_newname)))
         return ret;
-    if (is_reserved_att(newname))
+    if (is_reserved_att(norm_newname))
         return NC_EBADNAME;
     if (varid == NC_GLOBAL) {
         if ((ret = nc4_find_nc4_grp(ncid, &grp)))
@@ -3276,10 +3339,18 @@ NXCDF_rename_att(int ncid, int varid, const char *name, const char *newname)
     }
     if ((ret = get_att_context(grp, var, &list, &loc)))
         return ret;
-    if (!(att = find_att(list, name)))
+    if ((ret = nc4_normalize_name(name, norm_name)))
+        return ret;
+    if (!(att = find_att(list, norm_name)))
         return NC_ENOTATT;
-    if (find_att(list, newname))
+    if (find_att(list, norm_newname))
         return NC_ENAMEINUSE;
+
+    /* Outside define mode, a classic-model file rejects a rename to
+     * a longer name; equal or shorter names apply directly. */
+    if (!file->define_mode && (file->mode & NC_CLASSIC_MODEL) &&
+        strlen(norm_newname) > strlen(att->hdr.name))
+        return NC_ENOTINDEFINE;
 
     /* Upstream semantics: the rename keeps the attribute's index
      * position — only the name changes in place, then the object's
@@ -3287,7 +3358,7 @@ NXCDF_rename_att(int ncid, int varid, const char *name, const char *newname)
      * creation order matches. A pending object (deferred dataset or
      * uncommitted datatype) just stays pending. */
     free(att->hdr.name);
-    if (!(att->hdr.name = strdup(newname)))
+    if (!(att->hdr.name = strdup(norm_newname)))
         return NC_ENOMEM;
     if (!ncindexrebuild(list))
         return NC_EINTERNAL;
@@ -3302,7 +3373,7 @@ NXCDF_rename_att(int ncid, int varid, const char *name, const char *newname)
                 ((NXCDF_GRP_INFO_T *)grp->format_grp_info)->atts_pending = 1;
         } else {
             H5E_BEGIN_TRY {
-                H5Adelete(loc, name);
+                H5Adelete(loc, norm_name);
             } H5E_END_TRY;
             if ((ret = nxcdf_rewrite_atts(loc, list, grp)))
                 return ret;
@@ -3354,10 +3425,16 @@ nxcdf_dimscale_create(NXCDF_FILE_INFO_T *file, NC_GRP_INFO_T *grp,
     if ((dset = H5Dcreate2(hdf_grp, name, dtype, space, H5P_DEFAULT,
                            dcpl, H5P_DEFAULT)) < 0)
         { ret = NC_EHDFERR; goto done; }
-    if ((ret = write_string_att(dset, "CLASS", NXCDF_DIMCLASS)) ||
-        (ret = write_string_att(dset, "NAME", name)) ||
-        (ret = write_int_att(dset, NXCDF_DIMID_ATT, (int)dim->hdr.id)))
-        goto done;
+    {
+        /* Standalone scale: upstream reads the dataset as a variable
+         * unless its NAME carries the DIM_WITHOUT_VARIABLE marker. */
+        char wo_name[NC_MAX_NAME + 1];
+        nxcdf_dim_wo_var_name(dim, wo_name, sizeof(wo_name));
+        if ((ret = write_string_att(dset, "CLASS", NXCDF_DIMCLASS)) ||
+            (ret = write_string_att(dset, "NAME", wo_name)) ||
+            (ret = write_int_att(dset, NXCDF_DIMID_ATT, (int)dim->hdr.id)))
+            goto done;
+    }
     *dsetp = dset;
     dset = -1;
 done:
@@ -3434,9 +3511,9 @@ nxcdf_reattach_dim(NC_GRP_INFO_T *grp, NC_DIM_INFO_T *dim, hid_t old_dset,
  * Upstream nc4_break_coord_var() semantics: the shared dataset stays
  * with the variable under its link name, the dimension gets a
  * standalone scale dataset under @p scalename, all other variables
- * are reattached to it, and the variable's dataset loses its
- * `_Netcdf4Dimid` marker so the loader does not recover a phantom
- * dimension.
+ * are reattached to it, and the variable's dataset loses all its
+ * dimscale markers (`_Netcdf4Dimid`, `CLASS`, `NAME`) so neither the
+ * loader nor upstream readers recover a phantom dimension (#398).
  *
  * @param file nxCDF file state.
  * @param grp Group containing the dimension.
@@ -3462,7 +3539,12 @@ nxcdf_break_coord_var(NXCDF_FILE_INFO_T *file, NC_GRP_INFO_T *grp,
         return ret;
     }
     H5E_BEGIN_TRY {
+        /* Remove every dimscale marker, not just `_Netcdf4Dimid`: the
+         * dataset keeps its new link name, and a `CLASS`/`NAME` pair
+         * left behind makes readers recover a phantom dimension (#398). */
         H5Adelete(old_dset, NXCDF_DIMID_ATT);
+        H5Adelete(old_dset, "CLASS");
+        H5Adelete(old_dset, NXCDF_DIMNAME_ATT);
     } H5E_END_TRY;
     if (dinfo->hdf_dataset >= 0)
         H5Dclose(dinfo->hdf_dataset);
@@ -3609,28 +3691,31 @@ NXCDF_rename_dim(int ncid, int dimid, const char *name)
     char *oldname;
     NC_VAR_INFO_T *cvar;
     int ret;
+    char norm_name[NC_MAX_NAME + 1];
 
     if ((ret = NXCDF_get_file(ncid, &h5, &file)))
         return ret;
     if ((ret = nc4_find_nc4_grp(ncid, &grp)))
         return ret;
-    if ((ret = NXCDF_check_write_define(h5, file)))
-        return ret;
+    /* Upstream's HDF5_rename_dim has no define-mode requirement: the
+     * scale link moves immediately, in define or data mode. */
+    if (file->no_write || file->swmr_active)
+        return NC_EPERM;
     if (!name) return NC_EINVAL;
-    if ((ret = NC_check_name(name)))
+    if ((ret = nc4_check_name(name, norm_name)))
         return ret;
 
     if ((ret = nc4_find_dim(grp, dimid, &dim, NULL)))
         return ret;
     if (!dim)
         return NC_EBADDIM;
-    if (!strcmp(dim->hdr.name, name))
+    if (!strcmp(dim->hdr.name, norm_name))
         return NC_NOERR;
 
     /* Only another dimension can conflict; renaming onto a variable
      * that uses this dimension at index 0 is the upstream
      * reform-coordinate-variable case. */
-    if (ncindexlookup(dim->container->dim, (char *)name))
+    if (ncindexlookup(dim->container->dim, norm_name))
         return NC_ENAMEINUSE;
 
     dinfo = (NXCDF_DIM_INFO_T *)dim->format_dim_info;
@@ -3647,7 +3732,7 @@ NXCDF_rename_dim(int ncid, int dimid, const char *name)
     {
         NC_VAR_INFO_T *rvar =
             (NC_VAR_INFO_T *)ncindexlookup(dim->container->vars,
-                                           (char *)name);
+                                           norm_name);
         int reform = rvar && rvar->ndims == 1 && rvar->dim[0] == dim;
 
         if (cvar) {
@@ -3656,14 +3741,19 @@ NXCDF_rename_dim(int ncid, int dimid, const char *name)
              * moves onto the reforming variable's dataset or a
              * standalone scale. */
             if (reform) {
+                /* The shared dataset stays with the former coordinate
+                 * variable; strip its scale markers or readers recover
+                 * a phantom dimension under its link name (#398). */
                 H5E_BEGIN_TRY {
                     H5Adelete(dinfo->hdf_dataset, NXCDF_DIMID_ATT);
+                    H5Adelete(dinfo->hdf_dataset, "CLASS");
+                    H5Adelete(dinfo->hdf_dataset, NXCDF_DIMNAME_ATT);
                 } H5E_END_TRY;
                 if ((ret = nxcdf_reform_coord_var(file, dim->container,
                                                 dim, rvar)))
                     return ret;
             } else if ((ret = nxcdf_break_coord_var(file, dim->container,
-                                                  dim, cvar, name)))
+                                                  dim, cvar, norm_name)))
                 return ret;
         } else if (reform) {
             /* The standalone scale is unlinked inside reform. */
@@ -3671,16 +3761,23 @@ NXCDF_rename_dim(int ncid, int dimid, const char *name)
                                             dim, rvar)))
                 return ret;
         } else if (dinfo && dinfo->hdf_dataset >= 0) {
-            if (H5Lmove(hdf_grp, oldname, hdf_grp, name, H5P_DEFAULT,
-                        H5P_DEFAULT) < 0)
+            if (H5Lmove(hdf_grp, oldname, hdf_grp, norm_name,
+                        H5P_DEFAULT, H5P_DEFAULT) < 0)
                 return NC_EHDFERR;
-            if (H5DSset_scale(dinfo->hdf_dataset, name) < 0)
-                return NC_EHDFERR;
+            {
+                /* Still a dimension without a variable: the scale
+                 * NAME keeps the upstream DIM_WITHOUT_VARIABLE
+                 * marker, not the link name. */
+                char wo_name[NC_MAX_NAME + 1];
+                nxcdf_dim_wo_var_name(dim, wo_name, sizeof(wo_name));
+                if (H5DSset_scale(dinfo->hdf_dataset, wo_name) < 0)
+                    return NC_EHDFERR;
+            }
         }
     }
 
     free(dim->hdr.name);
-    if (!(dim->hdr.name = strdup(name)))
+    if (!(dim->hdr.name = strdup(norm_name)))
         return NC_ENOMEM;
     if (!ncindexrebuild(dim->container->dim))
         return NC_EHDFERR;
@@ -3707,17 +3804,27 @@ NXCDF_rename_var(int ncid, int varid, const char *name)
     NXCDF_VAR_INFO_T *vinfo = NULL;
     NXCDF_GRP_INFO_T *ginfo;
     NC_DIM_INFO_T *dim;
+    NC_DIM_INFO_T *other_dim;
     hid_t hdf_grp = -1;
     char *oldname;
+    char alt_name[NC_MAX_NAME + 1];
+    const char *link_name;
+    int reform;
     int ret;
 
     if ((ret = NXCDF_get_file(ncid, &h5, &file)))
         return ret;
     if ((ret = nc4_find_nc4_grp(ncid, &grp)))
         return ret;
-    if ((ret = NXCDF_check_write_define(h5, file)))
-        return ret;
+    /* Upstream renames apply their HDF5 changes directly in data
+     * mode rather than re-entering define mode; the only mode
+     * restriction is the classic-model longer-name rule below. */
+    if (file->no_write || file->swmr_active)
+        return NC_EPERM;
     if (!name) return NC_EINVAL;
+    /* Upstream NC4_rename_var validates but does not normalize the
+     * new name (NC_check_name, not nc4_check_name): the variable
+     * keeps the exact bytes given. */
     if ((ret = NC_check_name(name)))
         return ret;
 
@@ -3735,6 +3842,12 @@ NXCDF_rename_var(int ncid, int varid, const char *name)
     if (ncindexlookup(var->container->vars, (char *)name))
         return NC_ENAMEINUSE;
 
+    /* Outside define mode, a classic-model file rejects a rename to
+     * a longer name; equal or shorter names apply directly. */
+    if (!file->define_mode && (file->mode & NC_CLASSIC_MODEL) &&
+        strlen(name) > strlen(var->hdr.name))
+        return NC_ENOTINDEFINE;
+
     vinfo = (NXCDF_VAR_INFO_T *)var->format_var_info;
     ginfo = var->container->format_grp_info;
     hdf_grp = ginfo ? ginfo->hdf_group : file->rootid;
@@ -3743,6 +3856,24 @@ NXCDF_rename_var(int ncid, int varid, const char *name)
     /* Detect the coordinate variable before the var name changes:
      * after the update the names can never match. */
     dim = coord_var_dim(var);
+
+    /* Renaming onto a dimension's name follows upstream: a 1-D
+     * variable over that dimension reforms the coordinate-variable
+     * relationship; any other variable keeps its netCDF name but its
+     * dataset moves under a hidden `_nc4_non_coord_<name>` link so it
+     * coexists with the dimension's scale. */
+    other_dim = (NC_DIM_INFO_T *)ncindexlookup(var->container->dim,
+                                               (char *)name);
+    reform = other_dim && var->ndims == 1 && var->dim[0] == other_dim;
+    link_name = name;
+    if (other_dim && !reform) {
+        if (strlen(name) + strlen(NXCDF_NON_COORD_PREPEND) >
+            NC_MAX_NAME)
+            return NC_EMAXNAME;
+        strcpy(alt_name, NXCDF_NON_COORD_PREPEND);
+        strcat(alt_name, name);
+        link_name = alt_name;
+    }
 
     if (vinfo && vinfo->hdf_dataset >= 0) {
         char cur_path[1024];
@@ -3756,21 +3887,21 @@ NXCDF_rename_var(int ncid, int varid, const char *name)
                 cur_name = p + 1;
         }
 
-        if (H5Lexists(hdf_grp, name, H5P_DEFAULT) > 0) {
+        if (H5Lexists(hdf_grp, link_name, H5P_DEFAULT) > 0) {
             /* The target link already exists. If it is the same object
              * as the variable's dataset (e.g. the dimension was already
              * renamed), no link move is needed. Otherwise delete the
              * existing object and move the variable into its name. */
-            if (strcmp(cur_name, name) != 0) {
+            if (strcmp(cur_name, link_name) != 0) {
                 H5E_BEGIN_TRY {
-                    H5Ldelete(hdf_grp, name, H5P_DEFAULT);
+                    H5Ldelete(hdf_grp, link_name, H5P_DEFAULT);
                 } H5E_END_TRY;
-                if (H5Lmove(hdf_grp, cur_name, hdf_grp, name, H5P_DEFAULT,
-                            H5P_DEFAULT) < 0)
+                if (H5Lmove(hdf_grp, cur_name, hdf_grp, link_name,
+                            H5P_DEFAULT, H5P_DEFAULT) < 0)
                     return NC_EHDFERR;
             }
         } else if (H5Lexists(hdf_grp, cur_name, H5P_DEFAULT) > 0) {
-            if (H5Lmove(hdf_grp, cur_name, hdf_grp, name, H5P_DEFAULT,
+            if (H5Lmove(hdf_grp, cur_name, hdf_grp, link_name, H5P_DEFAULT,
                         H5P_DEFAULT) < 0)
                 return NC_EHDFERR;
         }
@@ -3786,18 +3917,23 @@ NXCDF_rename_var(int ncid, int varid, const char *name)
                                    dim->hdr.name)))
         return ret;
 
+    /* Record the hidden link name so dataset recreation and cleanup
+     * address the dataset, not the netCDF name. */
+    free(var->alt_name);
+    var->alt_name = (other_dim && !reform) ? strdup(link_name) : NULL;
+    if (other_dim && !reform && !var->alt_name)
+        return NC_ENOMEM;
+
     free(var->hdr.name);
     if (!(var->hdr.name = strdup(name)))
         return NC_ENOMEM;
     if (!ncindexrebuild(var->container->vars))
         return NC_EHDFERR;
 
-    /* A non-coordinate variable renamed onto a dimension it uses at
-     * index 0 reforms the relationship: its dataset becomes the
-     * dimension's scale. */
-    if (!dim && var->ndims == 1 && var->dim[0] &&
-        var->dim[0]->hdr.name && !strcmp(name, var->dim[0]->hdr.name) &&
-        (ret = nxcdf_reform_coord_var(file, var->container, var->dim[0],
+    /* A variable renamed onto a dimension it uses at index 0 reforms
+     * the relationship: its dataset becomes the dimension's scale. */
+    if (reform &&
+        (ret = nxcdf_reform_coord_var(file, var->container, other_dim,
                                     var)))
         return ret;
 
@@ -3841,12 +3977,18 @@ NXCDF_del_att(int ncid, int varid, const char *name)
     }
     if ((ret = get_att_context(grp, var, &list, &loc)))
         return ret;
-    if (!(att = find_att(list, name)))
+    {
+        char norm_name[NC_MAX_NAME + 1];
+        if ((ret = nc4_normalize_name(name, norm_name)))
+            return ret;
+        att = find_att(list, norm_name);
+    }
+    if (!att)
         return NC_ENOTATT;
 
     if (loc >= 0)
         H5E_BEGIN_TRY {
-            H5Adelete(loc, name);
+            H5Adelete(loc, att->hdr.name);
         } H5E_END_TRY;
     nxcdf_att_list_del(list, att);
     return NC_NOERR;
@@ -4464,9 +4606,26 @@ load_one_var(NXCDF_FILE_INFO_T *file, NC_FILE_INFO_T *h5,
         ret = NC_ENOMEM;
         goto done;
     }
-    if ((ret = nc4_var_list_add(grp, name, ndims, &var))) {
-        free(vinfo);
-        goto done;
+    {
+        /* A dataset linked as `_nc4_non_coord_<name>` (upstream's
+         * secret-name convention) is a variable whose netCDF name
+         * collides with a dimension it does not coordinate: the
+         * variable registers under the stripped name while the
+         * dataset keeps the prefixed link. */
+        const char *var_name = name;
+        if (!strncmp(name, NXCDF_NON_COORD_PREPEND,
+                     strlen(NXCDF_NON_COORD_PREPEND)))
+            var_name = name + strlen(NXCDF_NON_COORD_PREPEND);
+        if ((ret = nc4_var_list_add(grp, var_name, ndims, &var))) {
+            free(vinfo);
+            goto done;
+        }
+        if (var_name != name &&
+            !(var->alt_name = strdup(name))) {
+            free(vinfo);
+            ret = NC_ENOMEM;
+            goto done;
+        }
     }
     if (xtype >= NC_FIRSTUSERTYPEID) {
         /* Share the committed type record; the reference count

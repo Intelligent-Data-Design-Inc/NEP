@@ -167,7 +167,7 @@ Probed with a small program linked against `build/src/libncnxcdf.so`
 | 1 | ~~**Variables/attributes of user-defined types are unusable**~~ — fixed in Sprint 1N1: `nc_def_var`/`nc_put_att` resolve user typeids through group-scoped lookup (`nxcdf_find_type`), uncommitted-type variables defer dataset creation until `_enddef`, and I/O uses the type's exact memory/file layout with matching-type or untyped access only. | Sprint 1N1 |
 | 2 | ~~**Files containing `NC_STRING` variables cannot be opened**~~ — fixed in Sprint 1P: detect variable-length HDF5 strings before one-byte `NC_CHAR`, load standalone and recursive string types, preserve character-set tags, and deep-copy/reclaim string fill/read buffers. | `tst_nxcdf_string`: native/model reopen, upstream interchange and updates, legacy ASCII, clipped reads and repeated failed-open cleanup |
 | 3 | ~~**`NC_STRING` attributes are silently lost on reopen**~~ — fixed in Sprint 1P: standalone/nested string attributes load on groups and variables, recognized read failures propagate, and attribute/fill caches own independent payloads. | Focused regressions and two-mode `tst_strings`, `tst_strings2`, `tst_atts_string_rewrite` ports |
-| 4 | ~~**Four tests disabled**~~ — fixed in Sprint 1M: the abort was upstream netcdf-c's `FILEINFOFLAGS` covering only UDF slots 0–1, fixed upstream by the 64-slot `UDFMODEL` scheme (netcdf-c `main`, shipping in 4.10.2). `NEP_ENABLE_NXCDF` now requires 64-slot headers at configure time (`NC_UDF` + `NC_MAX_UDF_FORMATS >= 64`, `FATAL_ERROR` on 10-slot) and all four tests are re-enabled unconditionally. Note: the flag-value ABI differs between the two schemes — a NEP build runs only against the scheme it was built for. | #379 |
+| 4 | ~~**Four tests disabled**~~ — fixed in Sprint 1M: the abort was upstream netcdf-c's `FILEINFOFLAGS` covering only UDF slots 0–1, fixed upstream by the 64-slot `UDFMODEL` scheme (netcdf-c `main`, shipping in 4.10.2). Sprint 1X supersedes the 64-slot-only configure restriction: unmodified 4.10.1 uses nxCDF's private HDF5 metadata-model adaptation, while newer headers keep the UDF9 model. Public inquiry/registration remain UDF9; all four tests stay enabled. `tst_nxcdf_udf_compat` checks public recursive copy/reclaim, nested strings/vlens, fills, attributes and repeated reopen alongside the built-in backend. Both dependency revisions run normal and sanitizer full suites. Note: the flag-value ABI differs between the two schemes — a NEP build runs only against the scheme it was built for. | #379 |
 | 5 | ~~**Def-var setters recreate the HDF5 dataset**~~ — fixed in Sprint 1M: setters (`nc_def_var_fill`/`chunking`/`deflate`/`endian`/`fletcher32`/`filter`/`szip` via `nxcdf_mark_dcpl_dirty`; quantization is applied at data-conversion time and needs no rebuild) only update in-memory metadata and mark the variable dirty; `_enddef` rebuilds each dirty dataset once — detaching scales/dependents before `H5Ldelete`, re-attaching after — and rewrites user attributes in index order. Committed variables reject all dataset-property setters with `NC_ELATEDEF` (upstream parity), so written data can no longer be silently destroyed; a rebuilt var leaves one bounded orphaned object header. | #382 |
 | 6 | ~~**`NC_BFLOAT16` fill values don't work**~~ — fixed in Sprint 1M: `nxcdf_dcpl_fill` no longer widens the fill message through `H5Tget_native_type` (which returned a 4-byte float for bf16, causing a heap over-read and storing 0); `_FillValue` loads as a normal attribute on reopen (`nc_inq_att` finds it) while `var->fill_value` is recovered from the DCPL via `NXCDF_memory_type`-sized buffers. | #377 |
 | 7 | ~~**Installed `nxcdf/nxcdf.h` is unusable downstream**~~ — fixed in Sprint 1M: the installed header no longer includes `config.h`/`ncdispatch.h` and now declares only `NC_FORMATX_NXCDF`, the create/open/abort/close/sync/inq-format entries, `NC_NXCDF_initialize`/`finalize`, and `NXCDF_dispatch_table` against `netcdf.h`/`netcdf_dispatch.h`/`nep.h`; private declarations moved to `src/nxcdf/nxcdf_internal.h`. Sibling installed dispatch headers share the original defect — tracked in #389. | #378 |
@@ -183,6 +183,8 @@ Probed with a small program linked against `build/src/libncnxcdf.so`
 | 17 | ~~**Auto-mode transitions missing**~~ — fixed in Sprint 1L2: data writes auto-`enddef`; metadata calls (`def_dim`/`def_var`/`put_att`/renames) auto-`redef` like upstream (classic model still `NC_ENOTINDEFINE`); def-var *setters* stay strict `NC_ENOTINDEFINE`; reads in define mode keep NEP's `NC_EINDEFINE`. | Sprint 1L2 |
 | 18 | ~~**Upstream `netCDF-4` files without `_Netcdf4Dimid` fail to open**~~ — fixed in Sprint 1L2: `find_dim_cb` accepts markerless `DIMENSION_SCALE` datasets and `load_dimensions` assigns free dimids, so upstream reference files (e.g. `ref_tst_dims.nc`) load. Also fixed: dimension-scale datasets now grow with unlimited-dim writes; coordinate variables require the dim in the same group (`dim->container`). | Sprint 1L2 |
 | 19 | ~~**`H5T_STD_REF` datasets corrupted by fill value**~~ — fixed in Sprint 1L2: writing a fill message on a reference dataset makes it unreadable by `H5Dopen2`; `nxcdf_dcpl_fill` now skips `NC_STD_REF`. | Sprint 1L2 |
+| 20 | ~~**Renaming a coordinate variable leaves a phantom dimscale**~~ — fixed in Sprint 1Z: breaking a coordinate-variable relationship strips all scale markers (`_Netcdf4Dimid`, `CLASS`, `NAME`) from the former shared dataset, so upstream readers no longer see a phantom dimension; the detached dim gets a standalone scale. | Sprint 1Z |
+| 21 | ~~**`nc_rename_dim` onto a name held by a phantom dimscale returns `NC_ENAMEINUSE`**~~ — fixed in Sprint 1Z with #398; renaming a dim onto the former coordinate variable's name merges correctly. Also fixed: `nc_inq_grp_full_ncid("/")` returns the root ncid and `nc_rename_grp` on it returns `NC_EBADGRPID`; renaming a var onto an unrelated dim name uses the upstream `_nc4_non_coord_` hidden link; renames apply in data mode (classic-model rejects only longer names with `NC_ENOTINDEFINE`); definition paths store NFC-normalized names; `_nc3_strict` restores `NC_CLASSIC_MODEL` on open. | Sprint 1Z |
 
 Open-issue bookkeeping: #376 (typed bfloat16 read no-op — verified
 resolved by `test_issue_376` in `tst_nxcdf_conv.c`), #381 (`NC_ERANGE` —
@@ -191,9 +193,13 @@ imported targets, SONAME check, CMake 3.19, Spack gating all landed in Sprint 1)
 were closed on 2026-11-21 with explanatory comments, as was #380
 (small-float coordinate variables — Sprint 1L1). #377, #378, #379 and
 #382 were fixed in Sprint 1M; #389 (same `config.h` defect in the six
-other installed dispatch headers) was filed from that sprint. Still open
-and unresolved: #374 (conda-forge submission is Sprint 2 work), #386,
-#389.
+other installed dispatch headers) was filed from that sprint. #398 and
+#399 (rename defects found by the Sprint 1Y ports) were fixed in
+Sprint 1Z. Still open and unresolved: #374 (conda-forge submission is
+Sprint 2 work), #386, #389. #400 remains open for the non-rename
+remainder of `tst_grps`/`tst_vars2`/`tst_utf8` after Sprint 1Z ported
+their rename sections (`tst_rehash`, `tst_grps_rename`,
+`tst_vars2_rename`, `tst_utf8_rename`).
 
 ## Planned but not started
 
@@ -212,7 +218,7 @@ Sprint 1 (deferred when v4.1.0 shipped docs+logging instead):
   goal is explicitly narrowed: references and general enhanced-type value
   interfaces are deferred beyond v4.3.0, as is Fortran sanitizer-stack expansion.
   See [Fortran binding](nxcdf_fortran.md).
-- **Full upstream `nc_test4` suite validation** (Phase 5) — fifteen
+- **Full upstream `nc_test4` suite validation** (Phase 5) — eighteen
   programs ported into `test/nxcdf/nc_test4/` (`tst_rename` plus
   Sprint 1L2's `tst_camrun`, `tst_atts3`, `tst_dims`, `tst_vars`,
   `tst_atts1`, kept near-verbatim via the local
@@ -236,7 +242,17 @@ Sprint 1 (deferred when v4.1.0 shipped docs+logging instead):
   value (vlen datasets carry a zeroed-descriptor fill message).
   Sprint 1P corrects multidimensional/strided fill placement and adds
   `tst_strings`, `tst_strings2`, `tst_atts_string_rewrite` in both modes,
-  plus `tst_nxcdf_string`, under `nxcdf_strings`. Other string,
+  plus `tst_nxcdf_string`, under `nxcdf_strings`. Sprint 1Y adds the
+  remaining dedicated rename tests `tst_rename2` and `tst_rename3`
+  plus `tst_grp_rename` (the `renamegroup`/`run_grp_rename` pair
+  folded into a self-contained C test); upstream-disabled rename
+  blocks are enabled where nxCDF passes. Sprint 1Z fixed the
+  phantom-dimscale and rename-collision defects those ports uncovered
+  (#398, #399 — every previously commented assertion is enabled), and
+  ported the remaining rename coverage: `tst_rehash` plus the rename
+  sections of `tst_grps`, `tst_vars2` and `tst_utf8` as
+  `tst_grps_rename`, `tst_vars2_rename` and `tst_utf8_rename` — see
+  [nxcdf_renames](nxcdf_renames.md). Other string,
   fill and mixed-feature ports remain future suite expansion; this is
   not full upstream-suite completion.
 - **In-memory image files** (`nxcdfimage.c`, optional) — not implemented.
@@ -279,6 +295,11 @@ groups.
   only).
 - #389 — `config.h` leak in the six non-nxCDF installed dispatch
   headers (sibling defect, not this backend).
+- #398 — phantom dimscale dataset left by coordinate-variable rename.
+- #399 — `NC_ENAMEINUSE` renaming a dim onto a phantom-occupied name
+  (probably a symptom of #398).
+- #400 — remaining nc_test4 rename coverage (`tst_rehash`, rename
+  sections of `tst_grps`/`tst_vars2`/`tst_utf8`/`tst_dims`) — next sprint.
 - `nc_inq_var_all` filter outputs never populated — matches upstream's
   shared helper (gap #12 above).
 

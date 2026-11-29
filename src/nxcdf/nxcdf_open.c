@@ -153,6 +153,12 @@ NXCDF_open(const char *path, int mode, int basepe, size_t *chunksizehintp,
         ((NXCDF_GRP_INFO_T *)h5->root_grp->format_grp_info)->hdf_group = file->rootid;
     if ((ret = NXCDF_read_markers(file)))
         goto fail;
+    /* Upstream restores NC_CLASSIC_MODEL from the `_nc3_strict`
+     * attribute so reopened files keep strict-model semantics. */
+    if (H5Aexists(file->rootid, "_nc3_strict") > 0) {
+        file->mode |= NC_CLASSIC_MODEL;
+        h5->cmode |= NC_CLASSIC_MODEL;
+    }
     if ((ret = nxcdf_read_ncproperties(file)))
         goto fail;
     h5->root_grp->atts_read = 0;

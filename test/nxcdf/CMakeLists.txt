@@ -1,6 +1,15 @@
 # Build file for the nxCDF test directory.
 
 if(HAVE_NXCDF)
+    add_executable(tst_nxcdf_udf_compat tst_nxcdf_udf_compat.c)
+    target_link_libraries(tst_nxcdf_udf_compat PRIVATE ncnxcdf ${NETCDF_LIBRARIES})
+    target_include_directories(tst_nxcdf_udf_compat PRIVATE ${NETCDF_INCLUDE_DIRS})
+    file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/udf_compat)
+    add_test(NAME tst_nxcdf_udf_compat COMMAND tst_nxcdf_udf_compat)
+    set_tests_properties(tst_nxcdf_udf_compat PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/udf_compat
+        LABELS nxcdf_compat
+        ENVIRONMENT "NCRCENV_RC=${CMAKE_BINARY_DIR}/.ncrc;NETCDF_RC=${CMAKE_BINARY_DIR};LD_LIBRARY_PATH=${_nep_test_ld_path}:$ENV{LD_LIBRARY_PATH}")
     add_executable(tst_nxcdf_swmr tst_nxcdf_swmr.c)
     target_link_libraries(tst_nxcdf_swmr PRIVATE ncnxcdf ${NETCDF_LIBRARIES} ${NEP_HDF5_LIBRARIES})
     target_include_directories(tst_nxcdf_swmr PRIVATE ${NETCDF_INCLUDE_DIRS} ${HDF5_INCLUDE_DIRS})
@@ -132,10 +141,9 @@ if(HAVE_NXCDF)
     target_link_libraries(tst_nxcdf_float16 PRIVATE ncnxcdf ${NETCDF_LIBRARIES} ${NEP_HDF5_LIBRARIES})
     target_include_directories(tst_nxcdf_float16 PRIVATE ${CMAKE_SOURCE_DIR}/src/nxcdf ${NETCDF_INCLUDE_DIRS} ${HDF5_INCLUDE_DIRS})
     add_test(NAME tst_nxcdf_float16 COMMAND tst_nxcdf_float16)
-    # These tests aborted on 10-slot netcdf-c because released
-    # FILEINFOFLAGS covered only UDF0/UDF1 (the USEFILEINFO assert in
-    # NC_reclaim_data); fixed upstream in 5a81fb791, and nxCDF now
-    # requires that 64-slot scheme at configure time.
+    # These tests cover the legacy FILEINFOFLAGS reclaim assertion;
+    # nxCDF's private metadata model supports released 10-slot headers
+    # as well as the newer 64-slot UDF scheme.
     set_tests_properties(tst_nxcdf_float16 PROPERTIES
         ENVIRONMENT "NCRCENV_RC=${CMAKE_BINARY_DIR}/.ncrc;NETCDF_RC=${CMAKE_BINARY_DIR};LD_LIBRARY_PATH=${_nep_test_ld_path}:$ENV{LD_LIBRARY_PATH}")
 
@@ -252,6 +260,23 @@ if(HAVE_NXCDF)
         target_include_directories(${_nxcdf_port} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/nc_test4 ${CMAKE_SOURCE_DIR}/src/nxcdf ${NETCDF_INCLUDE_DIRS} ${HDF5_INCLUDE_DIRS})
         add_test(NAME ${_nxcdf_port} COMMAND ${_nxcdf_port})
         set_tests_properties(${_nxcdf_port} PROPERTIES
+            ENVIRONMENT "NCRCENV_RC=${CMAKE_BINARY_DIR}/.ncrc;NETCDF_RC=${CMAKE_BINARY_DIR};LD_LIBRARY_PATH=${_nep_test_ld_path}:$ENV{LD_LIBRARY_PATH}")
+    endforeach()
+
+    # Ported upstream nc_test4 rename tests (Sprint 1Y). tst_rename2
+    # and tst_rename3 use the nc_test4 shims; tst_grp_rename is the
+    # renamegroup/run_grp_rename.sh pair folded into a self-contained
+    # C test (no ncgen/ncdump needed) but kept in nc_test4/ since it
+    # derives from upstream code.
+    # Sprint 1Z (issue #400): tst_rehash plus the extracted rename
+    # sections of tst_grps/tst_vars2/tst_utf8.
+    foreach(_nxcdf_rn tst_rename2 tst_rename3 tst_grp_rename tst_rehash
+        tst_grps_rename tst_vars2_rename tst_utf8_rename)
+        add_executable(${_nxcdf_rn} nc_test4/${_nxcdf_rn}.c)
+        target_link_libraries(${_nxcdf_rn} PRIVATE ncnxcdf ${NETCDF_LIBRARIES} ${NEP_HDF5_LIBRARIES})
+        target_include_directories(${_nxcdf_rn} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/nc_test4 ${CMAKE_SOURCE_DIR}/src/nxcdf ${NETCDF_INCLUDE_DIRS} ${HDF5_INCLUDE_DIRS})
+        add_test(NAME ${_nxcdf_rn} COMMAND ${_nxcdf_rn})
+        set_tests_properties(${_nxcdf_rn} PROPERTIES
             ENVIRONMENT "NCRCENV_RC=${CMAKE_BINARY_DIR}/.ncrc;NETCDF_RC=${CMAKE_BINARY_DIR};LD_LIBRARY_PATH=${_nep_test_ld_path}:$ENV{LD_LIBRARY_PATH}")
     endforeach()
 

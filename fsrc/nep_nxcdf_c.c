@@ -8,7 +8,7 @@
 #include "nep.h"
 #include "nxcdf/nxcdf.h"
 
-_Static_assert(NC_NXCDF == (64 | (9 << 19)), "UDF flag encoding changed");
+_Static_assert(NC_NXCDF == NEP_F_NXCDF_MODE, "Fortran nxCDF mode does not match NetCDF-C headers");
 _Static_assert(NC_NETCDF4_MODEL == 67108864, "model flag changed");
 _Static_assert(sizeof(ptrdiff_t) == sizeof(intptr_t), "Fortran stride kind mismatch");
 #define CHECK_TYPE(name, value) _Static_assert(NC_##name == value, "type constant changed")

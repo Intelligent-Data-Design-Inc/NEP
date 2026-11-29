@@ -12,7 +12,13 @@ from the retired NEP compression module `nep`; compression users still use
 
 Enable both `NEP_ENABLE_NXCDF=ON` and `NEP_ENABLE_FORTRAN=ON`. This combination
 requires NetCDF-Fortran >=4.6.2, a compatible `netcdf.mod` and Fortran compiler,
-in addition to nxCDF's HDF5 >=2.1.1 and 64-slot netcdf-c installation.
+in addition to nxCDF's HDF5 >=2.1.1 and unmodified NetCDF-C >=4.10.1.
+Released 4.10.1 (10 slots) and the pinned development revision (64 slots) are
+supported. `nf90_nxcdf` remains a compile-time parameter; CMake selects its
+encoding from the detected C header scheme and the C bridge checks equality
+with `NC_NXCDF`. Build NetCDF-Fortran against the same C/HDF5 stack. Rebuild
+NEP, `nep_nxcdf.mod` and applications when switching schemes; compiled modules
+and binaries must not be mixed across UDF encodings.
 The selected compiler's default integer kind must match `c_int`. Missing or
 incompatible NetCDF-Fortran is a configure error for this combination, not a
 silently skipped binding. Reader-only builds retain their existing optional
@@ -114,7 +120,7 @@ C's completed-write range semantics and are not rolled back on a range warning.
 
 | Fortran constant | Value | Meaning |
 |---|---:|---|
-| `nf90_nxcdf` | `ior(64,ishft(9,19))` | UDF slot 9 in the required 64-slot scheme |
+| `nf90_nxcdf` | Build-selected `NC_UDF9` encoding | UDF slot 9 in either supported scheme; checked against the selected C headers |
 | `nf90_netcdf4_model` | 67108864 | NetCDF-4 enhanced-model compatibility flag |
 | `nf90_float16` / `nf90_bfloat16` | 17 / 18 | IEEE binary16 / bfloat16 |
 | `nf90_float8_e4m3` / `nf90_float8_e5m2` | 19 / 20 | FP8 |

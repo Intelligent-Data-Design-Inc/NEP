@@ -66,6 +66,14 @@ jobs:
           spack spec nep@main+nxcdf+parallel ^netcdf-c@main+mpi ^hdf5@2.1.1+mpi ^mpich
           spack spec nep@main+fortran+nxcdf ^netcdf-c@main~mpi
           spack spec nep@main~fortran+nxcdf ^netcdf-c@main~mpi
+          versions="$(spack versions --safe netcdf-c)"
+          if grep -Eq '(^|[[:space:]])4[.]10[.]1([[:space:]]|$)' <<< "$versions"; then
+            spack spec nep@main+fortran+nxcdf ^netcdf-c@4.10.1~mpi
+            spack spec nep@main~fortran+nxcdf ^netcdf-c@4.10.1~mpi
+            spack spec nep@main+nxcdf+parallel ^netcdf-c@4.10.1+mpi ^hdf5@2.1.1+mpi ^mpich
+          else
+            echo '::notice::Released NetCDF-C specs await the 4.10.1 package definition (spack/spack-packages#6569); CMake CI tests the release directly.'
+          fi
 
       - name: Concretize
         shell: spack-bash {0}

@@ -125,6 +125,11 @@ extern const NC_Dispatch *NXCDF_dispatch_table;
 #define NXCDF_DIMCLASS "DIMENSION_SCALE"
 /** Optional dimension scale name attribute. */
 #define NXCDF_DIMNAME_ATT "NAME"
+/** @brief Upstream-compatible link prefix on a dataset whose netCDF
+ * variable name collides with a dimension it is not the coordinate
+ * variable of — the variable keeps its name, the dataset is stored as
+ * `_nc4_non_coord_<name>` (upstream `NON_COORD_PREPEND`). */
+#define NXCDF_NON_COORD_PREPEND "_nc4_non_coord_"
 
 /** @brief Per-file state owned by the nxCDF dispatch layer.
  *

@@ -57,6 +57,12 @@ foreach(TYPE float16 bfloat16)
 endforeach()
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/procedures.inc" "${PROCEDURES}")
 add_library(nepnxcdff SHARED nep_nxcdf.F90 nep_nxcdf_c.c)
+if(NETCDF_UDF10)
+    set(NEP_F_NXCDF_MODE 33554432)
+else()
+    set(NEP_F_NXCDF_MODE 4718656)
+endif()
+target_compile_definitions(nepnxcdff PRIVATE NEP_F_NXCDF_MODE=${NEP_F_NXCDF_MODE})
 set_target_properties(nepnxcdff PROPERTIES
     Fortran_MODULE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/modules"
     VERSION ${PROJECT_VERSION} SOVERSION 1

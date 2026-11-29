@@ -74,10 +74,6 @@ class Nep(CMakePackage):
     depends_on("hdf5@1.14:+hl+mpi", when="+parallel", type=("build", "link"))
     # nxCDF uses the HDF5 2.1 small floating-point and complex types.
     depends_on("hdf5@2.1.1:", when="+nxcdf", type=("build", "link"))
-    # nxCDF requires the 64-slot netcdf-c UDF scheme: the 10-slot
-    # headers use different UDF flag values and abort in
-    # NC_reclaim_data for slots >= 2.
-    depends_on("netcdf-c@4.10.2:", when="+nxcdf @4.3.0:", type=("build", "link"))
     # Remote references delegate the remote open to nc_open(); any
     # remote-capable netcdf-c dispatch satisfies them — DAP is the
     # primary use case, netcdf-c+nczarr also works.
