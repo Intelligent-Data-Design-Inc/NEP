@@ -46,9 +46,8 @@ decisions and not facts you could have looked up.
   plugins or installed files, install-layout changes, and test
   requirements such as plugin directories.
 - If the sprint touches the conda package, read `conda/recipe/`,
-  `conda/make_staged_recipe.py`, `.github/workflows/conda.yml` and
-  `docs/conda-plan.md`, and check the state of the staged-recipes PR
-  or feedstock with `gh`.
+  `.github/workflows/conda.yml` and `docs/conda-plan.md`, and check
+  the state of `conda-forge/nep-feedstock` and its open PRs with `gh`.
 
 Mark anything you could not verify as an open question, not a fact.
 

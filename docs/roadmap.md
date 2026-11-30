@@ -1,6 +1,6 @@
 # NEP Development Roadmap
 
-### V4.4.0 - Virtual Datasets and In-Memory I/O for nxCDF
+### V4.5.0 - Virtual Datasets and In-Memory I/O for nxCDF
 
 #### Sprint 1 - Virtual Dataset Definition
 - New API `nc_def_var_virtual` (or `nc_set_var_virtual`) mapping a variable's chunks onto source datasets in other HDF5/nxCDF files via `H5Pset_virtual` on the DCPL; support filename, source dataset path, and source/target hyperslab selection per mapping.
@@ -32,6 +32,15 @@
 - Index validation against the dataset chunk grid; chunked-only — contiguous variables rejected (`NC_ENOTCHUNKED`); document that `nc_put_var_chunk` supplies post-filter bytes including fletcher32 and corrupt input corrupts data.
 - Works on `NC_NETCDF4_MODEL` files too (no on-disk format change); rejected in `NC_CLASSIC_MODEL` since classic mode forbids chunking.
 - Tests covering deflate/shuffle/missing-plugin chunks, verbatim chunk copy between files, and index errors; example comparing direct-chunk copy vs decompress/recompress; docs in `nxcdf.md`, `prd.md`, `prfaq.md`.
+
+### V4.4.0 - Astromonical Formats for NEP
+
+#### Sprint 1 - VOTable, Parquet / VOParquet
+- Implement support for VOTable format
+- Implement support for Parquet format
+- Implement support for VOParquet format
+- Should be able to read data from Gaia mission, data release early Dec
+- Write an article about using NEP to show some Gaia data via netCDF
 
 ### V4.3.0 - nxCDF Development
 
@@ -400,14 +409,15 @@ Plan: [docs/plan/v4.3.0-sprint1Y-rename-tests.md](plan/v4.3.0-sprint1Y-rename-te
 
 Plan: [docs/plan/v4.3.0-sprint1Z-fix-rename-problems.md](plan/v4.3.0-sprint1Z-fix-rename-problems.md)
 
-#### Sprint 2 - 
-- Tag v4.3.0 and write `docs/releases/v4.3.0.md` (HDF5 detection change, CMake 3.19 minimum, conda GeoTIFF, Sprint 1A nxCDF bfloat16 examples and `NEP_ZSTD_PLUGIN_DIR`, Sprint 1B typed small-float I/O and the `nc_*_bfloat16` functions, #376, Sprint 1C optimized benchmark results, the bfloat16 GDAS sample and `bfloat16_io_perf`, the #382 contiguous-layout fix, the fix for untyped `nc_put_var`/`nc_get_var`/`var1`/`vars` failing with `NC_EBADTYPE` on nxCDF, and Sprint 1K generic HDF5 filter support (`nc_def_var_filter`, szip/bzip2/zstd plugins, missing-plugin `NC_ENOFILTER`), and Sprint 1L reference types (`NC_REF_OBJECT`/`NC_REF_REGION` removed — a breaking API change — replaced by `NC_STD_REF`/`H5T_STD_REF` and the `nc_ref_*`/`nc_deref_*` API).
-- Spack: add `version("4.3.0")` with its sha256; update spack/spack-packages#5557 in place per `docs/spack.md` "Updating the upstream PR".
-- Conda (#374 part 2): if #34309 is still open, regenerate the staged copy for 4.3.0, push it to `nep-3.0.0` and update the PR body; if merged, make the GeoTIFF change on the feedstock and drop the staged lint/micromamba steps. Move the `conda.yml` lint step to the 4.3.0 tarball and set `context.version` to `4.3.1.dev0`.
-- Update the README "Conda Installation", `docs/prd.md` section 5.5, `docs/prfaq.md` and the `docs/conda-plan.md` Status table for GeoTIFF in 4.3.0.
-- Document the deferrals in the release notes: `nextcopy`/`nextdump` (nxCDF Phase 4 tools) and all nxCDF parallel I/O move to a future release.
-- Release notes also cover the Sprint 1T example removal: generic netCDF examples deleted (now maintained in `captainkirk99/NetCDF_Developers_Handbook`), `NEP_ENABLE_OPENDAP_EXAMPLES` removed, `examples/performance/` retained.
-- Close #374 (#372 was closed 2026-11-21 — Sprint 1 work landed).
+#### Sprint 2 - Publish the 4.3.0 Release
+- Already done: `v4.3.0` was tagged at `017c2f8` and published on GitHub 2026-11-29 with `docs/releases/v4.3.0.md`. Only the release-notes title edit remains to commit.
+- Spack: `version("4.3.0")`, `url` moved to the v4.3.0 tarball, `conflicts("+nxcdf", when="@:4.2.0")` (4.2.0 used the NEXTCDF-4 names), and 4.3.0 spec checks in CI. spack/spack-packages#5557 is updated in place as "nep: add 4.2.0 and 4.3.0" and still waits on #6569.
+- Conda (#374 part 2): #34309 merged, so the feedstock path applies. Merge feedstock bot PRs #1 (hdf5 2) and #2 (cfitsio), then add GeoTIFF and the nxCDF names on the autotick 4.3.0 PR and mirror the result back. Delete `make_staged_recipe.py` and the staged lint/micromamba steps. Set `context.version` to `4.4.0.dev0`.
+- Remove `deploy-docs.yml`'s `release:` trigger (`github-pages` only allows `main`), dispatch the docs deploy from `main`, and add a release checklist to `AGENTS.md`.
+- README, `spack.md`, `prd.md`, `prfaq.md`, `design.md`, the status doc and `conda-plan.md` describe the released 4.3.0 packages. Close #374.
+- Out of scope: rewriting the release notes or re-tagging; nxCDF in conda despite HDF5 2.x on conda-forge (future packaging); Spack CI on `^netcdf-c@4.10.1` (after #6569); `github-pages` protection changes; `version.txt` bump (V4.4.0); code changes.
+
+Plan: [docs/plan/v4.3.0-sprint2-publish-release.md](plan/v4.3.0-sprint2-publish-release.md)
 
 
 ### V4.2.0 - Move Compression Filters to nep-compress

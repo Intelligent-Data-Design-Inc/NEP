@@ -4,12 +4,12 @@
 
 NEP can be installed using the Spack package manager for simplified dependency management in HPC environments.
 
-**Status**: The NEP package update is tracked in [spack/spack-packages#5557](https://github.com/spack/spack-packages/pull/5557), which targets NEP 4.2.0 and waits on [spack/spack-packages#6569](https://github.com/spack/spack-packages/pull/6569) for `netcdf-c@4.10.1`. Until #6569 merges, CI concretizes against `^netcdf-c@main`.
+**Status**: The NEP package update is tracked in [spack/spack-packages#5557](https://github.com/spack/spack-packages/pull/5557), which adds NEP 4.2.0 and 4.3.0 and waits on [spack/spack-packages#6569](https://github.com/spack/spack-packages/pull/6569) for `netcdf-c@4.10.1`. Until #6569 merges, CI concretizes against `^netcdf-c@main`.
 
 ## Basic Installation
 
 ```bash
-spack install nep@4.2.0
+spack install nep@4.3.0
 ```
 
 ## Installation Variants
@@ -27,7 +27,7 @@ separate C/Fortran APIs and HDF5 plugin installation.
 
 ### Format Readers
 
-The `+geotiff` variant requires `nep@main` or a release after 4.2.0
+The `+geotiff` variant requires `nep@4.3.0:` or `nep@main`
 (4.2.0 needs libgeotiff headers under `include/geotiff/`, which the
 Spack `libgeotiff` package does not install).
 
@@ -39,6 +39,9 @@ spack install nep+geotiff+grib2+fits+pds4+pdb+mmcif
 spack install nep+nxcdf
 ```
 
+`+nxcdf` conflicts with `nep@4.2.0`, which shipped the experimental
+NEXTCDF-4 backend under different option and library names.
+
 The CDF and DICOM readers are not available through Spack: there is no
 `cdf` package yet ([spack/spack-packages#2797](https://github.com/spack/spack-packages/pull/2797))
 and no `gdcm` package for the DICOM dependencies. The recipe keeps the
@@ -49,8 +52,7 @@ no longer imposes a separate 4.10.2 minimum for `+nxcdf`. Both the released
 10-slot and development 64-slot UDF schemes are supported without a new
 variant, plugin directory or install-layout change. Older 4.2.0 recipe behavior
 and the existing version-gated Fortran/parallel/remote-reference settings are
-unchanged. This dependency relaxation ships upstream in Sprint 2's next
-version-bump PR, following "Updating the upstream PR" below.
+unchanged. This dependency relaxation is in the 4.3.0 update of #5557.
 
 The pinned CI package repository still needs the NetCDF-C 4.10.1 definition
 tracked in #6569 before release specs can concretize; CI retains `^netcdf-c@main`
@@ -65,8 +67,7 @@ On `main` and releases >=4.3.0, `+fortran+nxcdf` also installs
 `NEP::nepnxcdff`. This combination requires NetCDF-Fortran >=4.6.2; no new
 variant or plugin directory is needed. Reader-only builds and 4.2.0 retain their
 previous dependency/install contract. See [nxCDF Fortran](nxcdf_fortran.md).
-The overlay's dependency/install-check changes ship upstream in Sprint 2's next
-version-bump PR, following “Updating the upstream PR” below.
+The overlay's dependency/install-check changes are in the 4.3.0 update of #5557.
 ```bash
 # With Fortran format-reader tests (default)
 spack install nep+fortran

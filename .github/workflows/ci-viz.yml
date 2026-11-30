@@ -40,9 +40,17 @@ jobs:
           cmake --build netcdf-c-build -j"$(nproc)"
           cmake --install netcdf-c-build
 
+      - name: Cache NASA CDF install
+        id: cache-cdf
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/cdf-install
+          key: cdf-3.9.1-${{ runner.os }}-refresh-2
+
       - name: Build NASA CDF
+        if: steps.cache-cdf.outputs.cache-hit != 'true'
         run: |
-          wget -q https://spdf.gsfc.nasa.gov/pub/software/cdf/dist/cdf39_1/cdf39_1-dist-cdf.tar.gz
+          wget -q --tries=3 --timeout=60 https://spdf.gsfc.nasa.gov/pub/software/cdf/dist/cdf39_1/cdf39_1-dist-cdf.tar.gz
           tar -xzf cdf39_1-dist-cdf.tar.gz
           make -C cdf39_1-dist OS=linux ENV=gnu all
           make -C cdf39_1-dist INSTALLDIR="$GITHUB_WORKSPACE/cdf-install" install

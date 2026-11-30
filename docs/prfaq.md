@@ -141,7 +141,7 @@ There is no magic-number dispatch for nxCDF because HDF5 files are already owned
 #### Q: How do I install NEP?
 **A:** Multiple installation methods:
 - **Spack** (recommended for HPC): `spack install nep`
-- **Conda**: `conda install -c conda-forge nep` (Linux; PDB, mmCIF, FITS and PDS4 readers; compression is in `nep-compress`)
+- **Conda**: `conda install -c conda-forge nep` (Linux; PDB, mmCIF, FITS, PDS4 and GeoTIFF readers; compression is in `nep-compress`)
 - **CMake**: `cmake -B build && cmake --build build && cmake --install build`
 See the README for detailed instructions.
 
@@ -271,7 +271,7 @@ supply them. See [nxCDF Fortran](nxcdf_fortran.md) for linkage and an example.
 **A:** Yes. NEP's format handlers work with NetCDF-Fortran applications. The old `module nep` compression wrappers moved to `module nep_compress`; install nep-compress for `nf90_def_var_lz4`, `nf90_inq_var_lz4`, `nf90_def_var_bzip2`, and `nf90_inq_var_bzip2`.
 
 #### Q: What is the current version?
-**A:** NEP v4.3.0 is in development (release tag pending), providing:
+**A:** NEP v4.3.0 (released 2026-11-29) provides:
 - Format readers for NASA CDF (UDF4), FITS (UDF3), PDS4 (UDF5), GeoTIFF (UDF0/UDF1), GRIB2 (UDF2), DICOM (UDF6), legacy PDB (UDF7) and PDBx/mmCIF (UDF8)
 - The nxCDF backend (UDF9): full enhanced data model including strings and nested user types, 16-bit floats with NEP round-to-nearest-even conversion and typed `nc_*_float16`/`nc_*_bfloat16` APIs, `NC_STD_REF` reference types, generic `nc_def_var_filter` HDF5 filter support, provenance attributes, `nc_set_fill`/chunk-cache/group-rename support, `NC_NETCDF4_MODEL` and `NC_CLASSIC_MODEL` compatibility modes, and the optional `nep_nxcdf` Fortran module
 - CMake >= 3.19 with improved HDF5 detection; Spack and conda-forge packaging
@@ -362,7 +362,7 @@ For more information:
 - **v4.0.0** (Aug 2026): nxCDF optional NetCDF-4/HDF5 backend (UDF9) with full enhanced data model, new atomic types (float16, bfloat16, FP8/FP6/FP4, complex, bitfield, reference), Superblock v3 default, and `NC_NETCDF4_MODEL` compatibility mode
 - **v4.1.0**: nxCDF documentation suite and NEP logging (`ELOG`/`nep_set_log_level`); standalone satellite-mission examples moved to Earth_Observation_in_Practice
 - **v4.2.0**: LZ4/BZIP2 compression APIs, plugins, tests and benchmarks moved to the nep-compress project; NEP is format-readers + nxCDF only; first conda-forge package
-- **v4.3.0** (in development): nxCDF maturation — strings and full user-type nesting, 16-bit float typed I/O and conversion engine, `NC_STD_REF` references, generic HDF5 filters, provenance attributes, fill/cache/group-rename, Fortran binding; CMake >= 3.19 with improved HDF5 detection; GeoTIFF in the conda package
+- **v4.3.0** (Nov 2026): nxCDF maturation — strings and full user-type nesting, 16-bit float typed I/O and conversion engine, `NC_STD_REF` references, generic HDF5 filters, provenance attributes, fill/cache/group-rename, Fortran binding; CMake >= 3.19 with improved HDF5 detection; GeoTIFF in the conda package
 
 ---
 

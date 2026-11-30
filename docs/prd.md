@@ -233,13 +233,13 @@ spack install cdf
   bundled compression filters that now live in nep-compress); the CDF
   and DICOM readers are not available through Spack
 
-### 5.5 Conda Package (v4.2.0)
+### 5.5 Conda Package (v4.2.0, GeoTIFF from v4.3.0)
 - **In-repo recipe**: `conda/recipe/recipe.yaml` (v1 rattler-build format) builds the checkout; `conda/recipe/build.sh` passes the CMake options for the Conda package; local CMake builds are unchanged
-- **Staged copy**: `conda/make_staged_recipe.py` generates the staged-recipes recipe for the release tarball, so the two cannot drift; submission is tracked in `docs/conda-plan.md`
+- **Feedstock**: `conda-forge/nep-feedstock` publishes the package; recipe changes go there first and are mirrored to `conda/recipe/`; upkeep is described in `docs/conda-plan.md`
 - **Enabled features**: PDB, mmCIF, FITS, PDS4 and GeoTIFF (from the 4.3.0 package, with `geotiff`/`libtiff` host deps and `libncgeotiff` tests) readers, Fortran tests, and the `share/.ncrc` that registers the readers with conda-forge's `libnetcdf`
 - **Excluded**: DICOM, GRIB2, CDF and nxCDF (need packages or versions conda-forge does not provide); Linux only
-- **CI workflow**: `.github/workflows/conda.yml` builds and tests the recipe against conda-forge pinnings and lints the staged copy on every push and PR
-- **Publication**: staged-recipes PR #34309, updated in place; the old v3.0.0 submission was LZ4-only and has been superseded
+- **CI workflow**: `.github/workflows/conda.yml` builds and tests the recipe against conda-forge pinnings on every push and PR
+- **Publication**: published on conda-forge from the feedstock (4.2.0 on 2026-11-06 via staged-recipes PR #34309; 4.3.0 through the feedstock's version-bump PR)
 
 ---
 
@@ -832,7 +832,7 @@ library dependency.
 - **v4.0.0** (Aug 2026): nxCDF optional NetCDF-4/HDF5 backend (UDF9) with full enhanced data model and new atomic types
 - **v4.1.0**: nxCDF documentation suite and NEP logging; satellite-mission examples moved out of tree
 - **v4.2.0**: LZ4/BZIP2 compression moved to nep-compress; first conda-forge package (PDB, mmCIF, FITS, PDS4 readers)
-- **v4.3.0** (in development): nxCDF maturation — strings and full user-type nesting, 16-bit float typed I/O and conversion engine, `NC_STD_REF` references, generic HDF5 filters, provenance attributes, fill/cache/group-rename, `nep_nxcdf` Fortran module; CMake >= 3.19 with improved HDF5 detection; GeoTIFF in the conda package; CI code-coverage job
+- **v4.3.0** (Nov 2026): nxCDF maturation — strings and full user-type nesting, 16-bit float typed I/O and conversion engine, `NC_STD_REF` references, generic HDF5 filters, provenance attributes, fill/cache/group-rename, `nep_nxcdf` Fortran module; CMake >= 3.19 with improved HDF5 detection; GeoTIFF in the conda package; CI code-coverage job
 
 ---
 

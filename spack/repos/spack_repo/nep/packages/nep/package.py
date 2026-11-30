@@ -15,7 +15,7 @@ class Nep(CMakePackage):
     Compression filters are provided separately by nep-compress."""
 
     homepage = "https://github.com/Intelligent-Data-Design-Inc/NEP"
-    url = "https://github.com/Intelligent-Data-Design-Inc/NEP/archive/refs/tags/v4.2.0.tar.gz"
+    url = "https://github.com/Intelligent-Data-Design-Inc/NEP/archive/refs/tags/v4.3.0.tar.gz"
     git = "https://github.com/Intelligent-Data-Design-Inc/NEP.git"
 
     maintainers("edhartnett")
@@ -23,6 +23,7 @@ class Nep(CMakePackage):
     license("Apache-2.0")
 
     version("main", branch="main")
+    version("4.3.0", sha256="ce2853e9d9c16718e32e31f682a11e41e92af2582aa9c1b6cc09955ec0cc0335")
     version("4.2.0", sha256="18656ce4f7095f3e52234645224144d2558ff001a7444fcc9b6ed7b7e718eccd")
 
     variant("docs", default=True, description="Build documentation with Doxygen")
@@ -95,6 +96,12 @@ class Nep(CMakePackage):
         when="@4.2.0",
         msg="NEP 4.2.0 requires libgeotiff headers under include/geotiff/, "
         "which Spack does not provide",
+    )
+    conflicts(
+        "+nxcdf",
+        when="@:4.2.0",
+        msg="NEP 4.2.0 shipped the experimental NEXTCDF-4 backend under "
+        "different option and library names; use nep@4.3.0: for nxCDF",
     )
 
     def cmake_args(self):
