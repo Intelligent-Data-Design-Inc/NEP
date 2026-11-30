@@ -157,25 +157,25 @@ class Nep(CMakePackage):
     @run_after("install")
     def check_install(self):
         """Verify that enabled format libraries are installed."""
-        assert os.path.exists(join_path(self.prefix.lib, "libnep.so"))
+        assert os.path.exists(join_path(self.prefix.lib, f"libnep.{dso_suffix}"))
         reader_libs = {
-            "geotiff": "libncgeotiff.so",
-            "grib2": "libncgrib2.so",
-            "pds4": "libncpds4.so",
-            "fits": "libncfits.so",
-            "pdb": "libncpdb.so",
-            "mmcif": "libncmmcif.so",
-            "nxcdf": "libncnxcdf.so",
+            "geotiff": "libncgeotiff",
+            "grib2": "libncgrib2",
+            "pds4": "libncpds4",
+            "fits": "libncfits",
+            "pdb": "libncpdb",
+            "mmcif": "libncmmcif",
+            "nxcdf": "libncnxcdf",
         }
         any_reader = False
         for variant_name, lib_name in reader_libs.items():
             if self.spec.satisfies(f"+{variant_name}"):
                 any_reader = True
-                assert os.path.exists(join_path(self.prefix.lib, lib_name))
+                assert os.path.exists(join_path(self.prefix.lib, f"{lib_name}.{dso_suffix}"))
         if any_reader:
             assert os.path.exists(join_path(self.prefix.share, ".ncrc"))
         if (
             self.spec.satisfies("@main") or self.spec.satisfies("@4.3.0:")
         ) and self.spec.satisfies("+fortran +nxcdf"):
-            assert os.path.exists(join_path(self.prefix.lib, "libnepnxcdff.so"))
+            assert os.path.exists(join_path(self.prefix.lib, f"libnepnxcdff.{dso_suffix}"))
             assert os.path.exists(join_path(self.prefix.include, "nep", "nep_nxcdf.mod"))
