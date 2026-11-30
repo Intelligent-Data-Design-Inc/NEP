@@ -202,7 +202,7 @@ jobs:
       - name: Download and build NASA CDF library
         if: steps.cache-cdf.outputs.cache-hit != 'true'
         run: |
-          wget https://spdf.gsfc.nasa.gov/pub/software/cdf/dist/cdf39_1/cdf39_1-dist-cdf.tar.gz &> /dev/null
+          wget --tries=3 --timeout=60 https://spdf.gsfc.nasa.gov/pub/software/cdf/dist/cdf39_1/cdf39_1-dist-cdf.tar.gz &> /dev/null
           tar -xzf cdf39_1-dist-cdf.tar.gz
           cd cdf39_1-dist
           make OS=linux ENV=gnu all

@@ -1,6 +1,6 @@
 # NEP Development Roadmap
 
-### V4.4.0 - Virtual Datasets and In-Memory I/O for nxCDF
+### V4.5.0 - Virtual Datasets and In-Memory I/O for nxCDF
 
 #### Sprint 1 - Virtual Dataset Definition
 - New API `nc_def_var_virtual` (or `nc_set_var_virtual`) mapping a variable's chunks onto source datasets in other HDF5/nxCDF files via `H5Pset_virtual` on the DCPL; support filename, source dataset path, and source/target hyperslab selection per mapping.
@@ -32,6 +32,15 @@
 - Index validation against the dataset chunk grid; chunked-only — contiguous variables rejected (`NC_ENOTCHUNKED`); document that `nc_put_var_chunk` supplies post-filter bytes including fletcher32 and corrupt input corrupts data.
 - Works on `NC_NETCDF4_MODEL` files too (no on-disk format change); rejected in `NC_CLASSIC_MODEL` since classic mode forbids chunking.
 - Tests covering deflate/shuffle/missing-plugin chunks, verbatim chunk copy between files, and index errors; example comparing direct-chunk copy vs decompress/recompress; docs in `nxcdf.md`, `prd.md`, `prfaq.md`.
+
+### V4.4.0 - Astromonical Formats for NEP
+
+#### Sprint 1 - VOTable, Parquet / VOParquet
+- Implement support for VOTable format
+- Implement support for Parquet format
+- Implement support for VOParquet format
+- Should be able to read data from Gaia mission, data release early Dec
+- Write an article about using NEP to show some Gaia data via netCDF
 
 ### V4.3.0 - nxCDF Development
 
