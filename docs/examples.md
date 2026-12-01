@@ -10,6 +10,16 @@ See `examples/README.md` for build instructions and usage details.
 
 Built when nxCDF is enabled (`-DNEP_ENABLE_NXCDF=ON`).
 
+The `fun_*.c` programs are minimal, heavily commented tutorials — one
+per nxCDF feature — each paired with a `docs/fun_<feature>.md` page:
+
+- `fun_float16.c` / `fun_float16.F90` — 16-bit floats ([fun_float16.md](fun_float16.md))
+- `fun_renames.c` — Coordinate-variable and dimension renames ([fun_renames.md](fun_renames.md))
+- `fun_swmr_writer.c` / `fun_swmr_reader.c` / `fun_swmr.sh` — SWMR live publication ([fun_swmr.md](fun_swmr.md))
+- `fun_refs.c` — Local and external `NC_STD_REF` references ([fun_refs.md](fun_refs.md))
+- `fun_remote_refs.c` — Remote (URL, path) references ([fun_remote_refs.md](fun_remote_refs.md))
+- `fun_complex.c` — `NC_COMPLEX`/`NC_DOUBLECOMPLEX` types ([fun_complex.md](fun_complex.md))
+
 - `bfloat16.c` — Store real GDAS temperature data as `NC_BFLOAT16` with the `nc_*_bfloat16()` functions
 - `float16.c` — Store real GDAS temperature data as `NC_FLOAT16` with the `nc_*_float16()` functions
 - `make_bfloat16_sample.c` / `make_float16_sample.c` — Convert the GDAS sample to nxCDF small-float files (driven by `make_*_sample.sh`)

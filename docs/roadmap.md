@@ -35,10 +35,23 @@
 
 ### V4.4.0 - Astromonical Formats for NEP
 
-#### Sprint 1 - Fortran Examples of Format Access
-- How about some fortran examples opening and reading data from each of the formats supported by NEP.
+#### Sprint 1 - Fun with New Features
+- New `fun_` tutorial examples in `examples/nxcdf/` (simple, heavily commented): `fun_swmr_writer.c`/`fun_swmr_reader.c` pair, `fun_refs.c` (local + external `NC_STD_REF`), `fun_remote_refs.c`, `fun_complex.c`; `fun_float16.c`/`fun_renames.c` already exist.
+- `fun_float16.F90` Fortran example using the existing `nf90_{get,put}_var_{float16,bfloat16}` generics — the only feature with Fortran bindings.
+- One `docs/fun_<feature>.md` page per `fun_` program (six total), added to `Doxyfile.in` `INPUT` and linked from `nxcdf.md`/`examples.md`.
+- All `fun_` programs registered as ctests; SWMR runs through a driver script launching reader+writer concurrently.
+- Out of scope (Sprint 2): Fortran wrappers for references/SWMR/renames/complex; further fun_ examples (FP8/FP6/FP4, bitfields, group rename, chunk cache, parallel) deferred.
 
-#### Sprint 2 - VOTable, Parquet / VOParquet
+Plan: [docs/plan/v4.4.0-sprint1-fun-examples.md](plan/v4.4.0-sprint1-fun-examples.md)
+
+#### Sprint 2 - Fortran Examples of Format Access
+- Fortran wrappers for whichever additional nxCDF features can be used from Fortran (references, SWMR, renames, complex types — decide which), then fun_ Fortran examples for them.
+- How about some fortran examples opening and reading data from each of the formats supported by NEP.
+- Add a fortran example to the abstract.
+- Can we add some ncdump output from other formats to the abstract?
+- Add some code example to the nxCDF part of the anstract, for example from fun_float16.c
+
+#### Sprint 3 - VOTable, Parquet / VOParquet
 - Implement support for VOTable format
 - Implement support for Parquet format
 - Implement support for VOParquet format

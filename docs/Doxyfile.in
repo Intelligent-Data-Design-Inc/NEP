@@ -988,6 +988,12 @@ INPUT                  = @abs_top_srcdir@/fsrc/nep_nxcdf.F90 \
                          @abs_top_srcdir@/docs/refs.md \
                          @abs_top_srcdir@/docs/NXCDF_float16.md \
                          @abs_top_srcdir@/docs/float16.md \
+                         @abs_top_srcdir@/docs/fun_float16.md \
+                         @abs_top_srcdir@/docs/fun_renames.md \
+                         @abs_top_srcdir@/docs/fun_swmr.md \
+                         @abs_top_srcdir@/docs/fun_refs.md \
+                         @abs_top_srcdir@/docs/fun_remote_refs.md \
+                         @abs_top_srcdir@/docs/fun_complex.md \
                          @abs_top_srcdir@/examples \
                          @abs_top_srcdir@/src/nxcdf \
                          @abs_top_srcdir@/include/nxcdf/nxcdf.h

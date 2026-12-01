@@ -8,6 +8,16 @@ The generic NetCDF teaching examples (classic NetCDF, NetCDF-4, NcZarr, OPeNDAP,
 
 ### nxCDF Examples (C)
 Located in `nxcdf/` (built when `-DNEP_ENABLE_NXCDF=ON`):
+
+**Fun tutorials** - minimal, heavily commented programs, one per nxCDF feature, each paired with a `docs/fun_<feature>.md` page:
+- **fun_float16.c** - 16-bit floats (`fun_float16.F90` is the Fortran mirror, built when Fortran is enabled)
+- **fun_renames.c** - Coordinate-variable and dimension renames that break upstream
+- **fun_swmr_writer.c / fun_swmr_reader.c** - SWMR live publication; `fun_swmr.sh` runs both together
+- **fun_refs.c** - Local and external NC_STD_REF references
+- **fun_remote_refs.c** - Remote (URL, object path) references
+- **fun_complex.c** - NC_COMPLEX/NC_DOUBLECOMPLEX types
+
+**Feature examples and benchmarks:**
 - **bfloat16.c** - Store real GDAS temperature data as NC_BFLOAT16 with the nc_*_bfloat16() functions
 - **bfloat16_perf.c** - float32 vs bfloat16 (user-code and HDF5 conversion) size and I/O benchmark, CSV output
 - **bfloat16_io_perf.c** - float32 vs bfloat16 write/read benchmark with data already in bfloat16 (no conversion), CSV output
