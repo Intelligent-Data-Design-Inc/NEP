@@ -10,9 +10,9 @@ The NetCDF Expansion Pack extends netcdf-c, allowing users to read other science
 
 NxCDF, included with NEP, is a backward-compatible, interoperable, drop-in replacement for netCDF-4, with additional advanced features and data types.
 
-**[nxCDF Documentation](docs/nxcdf.md)** 
+**[nxCDF Documentation](docs/nxcdf/nxcdf.md)** 
 
-[Fortran bindings](docs/nxcdf_fortran.md): 
+[Fortran bindings](docs/nxcdf/nxcdf_fortran.md): 
 
 # NetCDF Book
 
@@ -99,7 +99,7 @@ selected at run time with `NC_NXCDF`).
   (DAP2/DAP4) and NCZarr `file://`/byte-range datasets become reachable
   from `NC_STRING` variables/attributes in a nxCDF file (requires a
   remote-capable NetCDF-C; read-only). See
-  [docs/refs.md](docs/refs.md).
+  [docs/nxcdf/refs.md](docs/nxcdf/refs.md).
 - Parallel I/O over MPI (`-DNEP_ENABLE_NXCDF_PARALLEL=ON`):
   `nc_create_par`/`nc_open_par` and `nc_var_par_access` on
   parallel-built HDF5 and NetCDF-C.
@@ -107,10 +107,10 @@ selected at run time with `NC_NXCDF`).
   HDF5 2.1.1 and unmodified netcdf-c 4.10.1 or newer (10- and 64-slot UDF schemes).
 - An optional Fortran module `nep_nxcdf` provides mode/type
   constants and float16/bfloat16 I/O (see
-  [nxcdf_fortran.md](docs/nxcdf_fortran.md)).
+  [nxcdf_fortran.md](docs/nxcdf/nxcdf_fortran.md)).
 
-See [docs/nxcdf.md](docs/nxcdf.md) for the full backend reference
-and [docs/nxcdf_architecture.md](docs/nxcdf_architecture.md) for
+See [docs/nxcdf/nxcdf.md](docs/nxcdf/nxcdf.md) for the full backend reference
+and [docs/nxcdf/nxcdf_architecture.md](docs/nxcdf/nxcdf_architecture.md) for
 how it works internally.
 
 ---
@@ -185,7 +185,7 @@ Only fixed-size atomic variables are supported; schema/attributes freeze after
 activation. No compatibility modes or MPI-IO SWMR, atomic-timestep or power-loss
 durability guarantee. Readers open with `NC_NXCDF|NC_SWMR_READ` and call
 `nc_swmr_refresh(ncid)` to see published appends and grown dimensions. See
-[SWMR sessions](docs/nxcdf.md#swmr-writer-and-reader-sessions).
+[SWMR sessions](docs/nxcdf/nxcdf.md#swmr-writer-and-reader-sessions).
 
 ### Configuration Options
 
@@ -260,7 +260,7 @@ filtered reads are permitted). Parallel variable transfers support
 fixed-size types; strings, dynamic user types and references return
 `NC_ENOTBUILT`. Both Open MPI and MPICH stacks run the `nxcdf_parallel`
 label in CI (upstream `nc_test4` ports, interchange and external-plugin
-tests). See [Parallel I/O](docs/nxcdf.md#parallel-io)
+tests). See [Parallel I/O](docs/nxcdf/nxcdf.md#parallel-io)
 for empty-rank participation and reopen rules.
 
 #### Documentation

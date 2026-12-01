@@ -9,7 +9,7 @@ The generic NetCDF teaching examples (classic NetCDF, NetCDF-4, NcZarr, OPeNDAP,
 ### nxCDF Examples (C)
 Located in `nxcdf/` (built when `-DNEP_ENABLE_NXCDF=ON`):
 
-**Fun tutorials** - minimal, heavily commented programs, one per nxCDF feature, each paired with a `docs/fun_<feature>.md` page:
+**Fun tutorials** - minimal, heavily commented programs, one per nxCDF feature, each paired with a `docs/nxcdf/fun_<feature>.md` page:
 - **fun_float16.c** - 16-bit floats (`fun_float16.F90` is the Fortran mirror, built when Fortran is enabled)
 - **fun_renames.c** - Coordinate-variable and dimension renames that break upstream
 - **fun_swmr_writer.c / fun_swmr_reader.c** - SWMR live publication; `fun_swmr.sh` runs both together

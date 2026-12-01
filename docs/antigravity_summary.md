@@ -34,7 +34,7 @@ NEP extends **unmodified NetCDF-C** (`>= 4.10.1`) through the standard NetCDF Us
   - Disk-bound benchmarks use `fsync` and `posix_fadvise(POSIX_FADV_DONTNEED)` (`examples/perf_disk.h`) to avoid misleading page-cache timings.
 - **Thorough Verification & Documentation**:
   - `.github/workflows/nxcdf.yml` exercises both 10-slot (`v4.10.1`) and 64-slot NetCDF-C revisions across normal and ASan/UBSan/leak-sanitizer builds, alongside Open MPI, MPICH, and per-format CI workflows.
-  - Extensive ported `nc_test4` coverage (`test/nxcdf/nc_test4/`), clear internals docs (`docs/nxcdf_architecture.md`), and candid status tracking (`docs/nxcdf_status_v4_3_0.md`).
+  - Extensive ported `nc_test4` coverage (`test/nxcdf/nc_test4/`), clear internals docs (`docs/nxcdf/nxcdf_architecture.md`), and candid status tracking (`docs/nxcdf/nxcdf_status_v4_3_0.md`).
 
 ---
 
@@ -50,7 +50,7 @@ NEP extends **unmodified NetCDF-C** (`>= 4.10.1`) through the standard NetCDF Us
    - **CMake project version**: `CMakeLists.txt` still declares `project (NEP VERSION 0.1.1 ...)` while `version.txt` is `4.3.0`, causing shared library `VERSION ${PROJECT_VERSION}` properties to report `0.1.1` while `PACKAGE_VERSION` uses `4.3.0`.
    - **Minor doc/status inconsistencies**:
      - The `NC_SWMR_READ` doc comment in `include/nxcdf/nxcdf.h` states that superblock v3 *"includes `NC_NETCDF4_MODEL` files"*, whereas `src/nxcdf/nxcdf_create.c` sets `H5F_LIBVER_V110` (superblock v1) for `NC_NETCDF4_MODEL`.
-     - `docs/nxcdf_status_v4_3_0.md` still lists `#389` (`config.h` in sibling dispatch headers) as open, whereas `include/geotiffdispatch.h`, `include/cdfdispatch.h`, and `include/grib2dispatch.h` already depend only on `<netcdf.h>`, `<netcdf_dispatch.h>`, and `nep.h`.
+     - `docs/nxcdf/nxcdf_status_v4_3_0.md` still lists `#389` (`config.h` in sibling dispatch headers) as open, whereas `include/geotiffdispatch.h`, `include/cdfdispatch.h`, and `include/grib2dispatch.h` already depend only on `<netcdf.h>`, `<netcdf_dispatch.h>`, and `nep.h`.
    - **Root directory clutter**: Several tracked scratch/artifact files remain in the repository root (`=`, `=4.10.1`, `ejh_antiparos_1`, `S5P_L2_CO.txt`, `references_2.txt`, `restore.sh`).
 
 4. **Roadmap Considerations (`docs/roadmap.md`)**

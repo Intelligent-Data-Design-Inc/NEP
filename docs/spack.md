@@ -66,7 +66,7 @@ On `main` and releases >=4.3.0, `+fortran+nxcdf` also installs
 `lib/libnepnxcdff.so` and `include/nep/nep_nxcdf.mod`, exported as
 `NEP::nepnxcdff`. This combination requires NetCDF-Fortran >=4.6.2; no new
 variant or plugin directory is needed. Reader-only builds and 4.2.0 retain their
-previous dependency/install contract. See [nxCDF Fortran](nxcdf_fortran.md).
+previous dependency/install contract. See [nxCDF Fortran](nxcdf/nxcdf_fortran.md).
 The overlay's dependency/install-check changes are in the 4.3.0 update of #5557.
 ```bash
 # With Fortran format-reader tests (default)

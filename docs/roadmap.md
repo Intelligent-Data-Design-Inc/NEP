@@ -12,7 +12,7 @@
 - Read path: `get_vara`/`get_vars` on virtual variables transparently reading source files, including missing-source-file behavior (HDF5 fills with fill value) and partial-unavailable granules.
 - Mosaic use cases tested: daily granules → one timeseries, tiled spatial products → one field, mixed-chunk sources.
 - Interchange verification: VDS files readable by upstream netcdf-c (linked HDF5 1.10+ supports VDS reads); document VDS's HDF5-level nature.
-- Examples in `examples/nxcdf/` (granule mosaic), disk-bound benchmark comparing VDS mosaic vs physical copy; docs in `nxcdf.md`, `prd.md`, `prfaq.md`, `design.md`.
+- Examples in `examples/nxcdf/` (granule mosaic), disk-bound benchmark comparing VDS mosaic vs physical copy; docs in `docs/nxcdf/nxcdf.md`, `prd.md`, `prfaq.md`, `design.md`.
 
 #### Sprint 3 - In-Memory and Diskless Files
 - Accept `NC_DISKLESS` and `NC_INMEMORY` at `nc_create`/`nc_open` (removing the Sprint 1O rejections) using the HDF5 core driver (`H5Pset_fapl_core`) and `H5LTopen_file_image`/`H5Fget_file_image` for memory-image open and file-image extraction.
@@ -24,21 +24,21 @@
 - Accept `NC_MMAP` at `nc_open` using an mmap-capable VFD where HDF5 supports it (or document and reject cleanly where it does not), for read-only access without buffer-copy overhead on large files.
 - Read-only enforcement, shared-file safety, and page-cache behavior documented; `NC_MMAP|NC_WRITE` rejected.
 - Disk-bound benchmarks comparing mmap vs standard open on cold-cache reads; committed reference artifacts.
-- Tests and docs (`nxcdf.md`, status doc, `prd.md`/`prfaq.md`); no packaging changes.
+- Tests and docs (`docs/nxcdf/nxcdf.md`, status doc, `prd.md`/`prfaq.md`); no packaging changes.
 
 #### Sprint 5 - Direct Chunk Access
 - New expert API `nc_get_var_chunk`/`nc_put_var_chunk` wrapping `H5Dread_chunk`/`H5Dwrite_chunk`: read and write raw stored chunk bytes by chunk-grid index, bypassing the filter pipeline; caller manages compressed bytes and buffer ownership.
 - Size-query mode (NULL buffer returns stored byte count and `filter_mask`) and `nc_inq_var_chunk_info`-style inquiry mirroring `H5Dget_chunk_info` (chunk size, filter mask, storage offset).
 - Index validation against the dataset chunk grid; chunked-only — contiguous variables rejected (`NC_ENOTCHUNKED`); document that `nc_put_var_chunk` supplies post-filter bytes including fletcher32 and corrupt input corrupts data.
 - Works on `NC_NETCDF4_MODEL` files too (no on-disk format change); rejected in `NC_CLASSIC_MODEL` since classic mode forbids chunking.
-- Tests covering deflate/shuffle/missing-plugin chunks, verbatim chunk copy between files, and index errors; example comparing direct-chunk copy vs decompress/recompress; docs in `nxcdf.md`, `prd.md`, `prfaq.md`.
+- Tests covering deflate/shuffle/missing-plugin chunks, verbatim chunk copy between files, and index errors; example comparing direct-chunk copy vs decompress/recompress; docs in `docs/nxcdf/nxcdf.md`, `prd.md`, `prfaq.md`.
 
 ### V4.4.0 - Astromonical Formats for NEP
 
 #### Sprint 1 - Fun with New Features
 - New `fun_` tutorial examples in `examples/nxcdf/` (simple, heavily commented): `fun_swmr_writer.c`/`fun_swmr_reader.c` pair, `fun_refs.c` (local + external `NC_STD_REF`), `fun_remote_refs.c`, `fun_complex.c`; `fun_float16.c`/`fun_renames.c` already exist.
 - `fun_float16.F90` Fortran example using the existing `nf90_{get,put}_var_{float16,bfloat16}` generics — the only feature with Fortran bindings.
-- One `docs/fun_<feature>.md` page per `fun_` program (six total), added to `Doxyfile.in` `INPUT` and linked from `nxcdf.md`/`examples.md`.
+- One `docs/fun_<feature>.md` page per `fun_` program (six total), added to `Doxyfile.in` `INPUT` and linked from `docs/nxcdf/nxcdf.md`/`examples.md`.
 - All `fun_` programs registered as ctests; SWMR runs through a driver script launching reader+writer concurrently.
 - Out of scope (Sprint 2): Fortran wrappers for references/SWMR/renames/complex; further fun_ examples (FP8/FP6/FP4, bitfields, group rename, chunk cache, parallel) deferred.
 
@@ -75,7 +75,7 @@ Plan: [docs/plan/v4.3.0-sprint1-fix-issues-372-374.md](plan/v4.3.0-sprint1-fix-i
 - New `examples/nxcdf/`: `bfloat16.c` (tutorial, tmp2m), `bfloat16_perf.c` (4 GDAS fields x float/bfloat16 x contiguous/shuffle+deflate 1, min of 3, CSV with size, speed and error; fails if a contiguous bfloat16 file is not smaller), `plot_bfloat16.py` (size and speed PNGs).
 - Conversion is round-to-nearest-even in user code; I/O uses `nc_put_vara`/`nc_get_vara` with `uint16_t`; no fill value.
 - New `NEP_ZSTD_PLUGIN_DIR` gates the `nxcdf_bfloat16` ctest, plus `nxcdf_bfloat16_perf` under `NEP_ENABLE_BENCHMARKS`; no CI changes.
-- Commit the reference CSV, machine record and plots; document in `docs/nxcdf.md`, `examples/examples.dox` and `examples/README.md`.
+- Commit the reference CSV, machine record and plots; document in `docs/nxcdf/nxcdf.md`, `examples/examples.dox` and `examples/README.md`.
 - Out of scope: other small floats, the nxCDF defects found (#376 typed `nc_get_vara_float` no-op, #377 bfloat16 fill not recovered, #378 `nxcdf/nxcdf.h` includes `config.h`), re-enabling disabled reopen tests (#379), CI for these tests, release notes (Sprint 2).
 
 Plan: [docs/plan/v4.3.0-sprint1A-bfloat16-examples.md](plan/v4.3.0-sprint1A-bfloat16-examples.md)
@@ -84,7 +84,7 @@ Plan: [docs/plan/v4.3.0-sprint1A-bfloat16-examples.md](plan/v4.3.0-sprint1A-bflo
 - #376 doesn't reproduce: HDF5 already converts typed calls. Define the behavior in `var_io()` (`check_memtype`): `NC_FLOAT16`/`NC_BFLOAT16` accept `NC_FLOAT`/`NC_DOUBLE` through HDF5 (exact reads; HDF5 write rounding documented). FP8/FP6/FP4 are untyped only (HDF5 2.1.1 Known Problem). Other memtypes return `NC_EBADTYPE`, and text returns `NC_ECHAR`.
 - New enabled test `tst_nxcdf_conv` (exhaustive 16-bit widening, pinned HDF5 write bits, the #376 reproduction, rejections).
 - `bfloat16.c` cross-checks a typed read; `bfloat16_perf` adds `bfloat16_hdf5` rows (24 total); reference CSV, machine record and plots regenerated.
-- Fix the Sprint 1A "typed calls are a no-op" text in `docs/nxcdf.md`, `docs/NXCDF_float16.md`, `NXCDF_plan.md`, `prd.md` and `nep.h`. Comment on and close #376.
+- Fix the Sprint 1A "typed calls are a no-op" text in `docs/nxcdf/nxcdf.md`, `docs/nxcdf/NXCDF_float16.md`, `NXCDF_plan.md`, `prd.md` and `nep.h`. Comment on and close #376.
 - New `libnep` functions `nc_{get,put}_{var,var1,vara,vars}_bfloat16` with `nc_bfloat16_t` (`__bf16` when available, else `uint16_t`): raw bits for `NC_BFLOAT16`, NEP round-to-nearest-even conversion for `NC_FLOAT`/`NC_DOUBLE` with `NC_ERANGE` on overflow; new test `tst_nep_bfloat16`. The bfloat16 examples use them; benchmarks rerun and plots regenerated.
 - Out of scope: `NC_ERANGE` for standard typed calls (#381), typed FP8/FP6/FP4 I/O, NEP-side rounding for standard typed calls, complex/bitfield/reference typed calls, `varm`/attribute/Fortran bfloat16 functions, #377-#379, release notes (Sprint 2).
 
@@ -95,7 +95,7 @@ Plan: [docs/plan/v4.3.0-sprint1B-fix-float-conversion.md](plan/v4.3.0-sprint1B-f
 - `bfloat16_size.png`/`bfloat16_speed.png` show only float32 and bfloat16 (NEP). The new `bfloat16_hdf5_speed.png` adds the HDF5-conversion rows. The `bfloat16_perf` CSV is unchanged.
 - New `test/data/NXCDF/gdas_sfc_sample_bfloat16.nc` (4 fields as `NC_BFLOAT16`, shuffle+zstd 19 applied by `h5repack`), generated once by `make_bfloat16_sample.c`/`.sh` and committed with a README and a `.gitignore` exception.
 - New `bfloat16_io_perf.c` times write+read of float32 against data already in bfloat16, with no conversion timed (4 fields x contiguous/deflate1). `plot_bfloat16_io.py` makes `docs/images/bfloat16_io.png`. Its ctest runs under `NEP_ENABLE_BENCHMARKS`.
-- Update `docs/float16.md` (new HDF5 and I/O sections) and `docs/NXCDF_float16.md`, and commit the pending `float16.md` work.
+- Update `docs/nxcdf/float16.md` (new HDF5 and I/O sections) and `docs/nxcdf/NXCDF_float16.md`, and commit the pending `docs/nxcdf/float16.md` work.
 - #382 (found here): def-var setters made contiguous variables chunked with deflate 0. `deflate_level` now starts at -1, with a test in `tst_nxcdf_chunking`, and the benchmarks were rerun.
 - Disk-bound timing: new `examples/perf_disk.h` (`nep_perf_sync_file`, `nep_perf_drop_cache`). Write time includes `fsync`, and each read starts after `posix_fadvise(DONTNEED)`. Each file holds 10 copies of the field (`NCOPIES`) to spread the fixed open/close cost, each configuration runs 10 times (`NREPS`), and speeds are in MB/s of float32 data. Both bfloat16 benchmarks are rerun, and `record_machine.sh` records the storage device.
 - Out of scope: fsync/cache drop for the other timing programs (Sprints 1D-1E), dataset recreation on setters (rest of #382), nxCDF `nc_def_var_filter`, #377/#380, CI for the benchmarks, release notes (Sprint 2).
@@ -106,7 +106,7 @@ Plan: [docs/plan/v4.3.0-sprint1C-refine-performance-graphs.md](plan/v4.3.0-sprin
 - `deflate.c`, `zstandard.c` and `szip.c` use `examples/perf_disk.h` (Sprint 1C): write time includes `fsync`, each read starts after `posix_fadvise(DONTNEED)`. Structure, CSV columns and one-measurement-per-config stay unchanged.
 - `lossless.c`/`quantize.c` get the source edits but no rerun (targets disabled since v4.2.0).
 - Rerun on `RelWithDebInfo`, regenerate committed CSVs, plot PNGs and `_metadata.txt` captions; add a disk-bound-timing note to `docs/examples.md`, `docs/prd.md` and `examples/README.md`/`examples.dox`.
-- nxCDF docs (`docs/nxcdf.md`, `docs/mainpage.md`, `docs/prd.md`, `docs/prfaq.md`) state the backend is experimental with unimplemented features.
+- nxCDF docs (`docs/nxcdf/nxcdf.md`, `docs/mainpage.md`, `docs/prd.md`, `docs/prfaq.md`) state the backend is experimental with unimplemented features.
 - Out of scope (Sprint 1E): `cache_tuning.c`, `chunking.c`, `endianness.c`, `fill_values.c`, `examples/netcdf-4/chunking_performance.c`. Also out: min-of-N repetitions, `NCOPIES` files, MB/s columns, re-enabling lossless/quantize, CI for benchmarks, release notes (Sprint 2).
 
 Plan: [docs/plan/v4.3.0-sprint1D-disk-bound-timing.md](plan/v4.3.0-sprint1D-disk-bound-timing.md)
@@ -126,7 +126,7 @@ Plan: [docs/plan/v4.3.0-sprint1E-disk-bound-timing-storage.md](plan/v4.3.0-sprin
 - Docs build and the `ci.yml` warning grep stay warning-free; `ctest` unchanged.
 - Out of scope: documenting top-level `src/*.c`, `include/`, `test/`, `examples/` beyond `INPUT`-surfaced warnings; `EXTRACT_ALL`/`WARN_IF_UNDOCUMENTED` enforcement; release notes (Sprint 2).
 
-Plan: [docs/plan/v4.3.0-sprint1F-doxygen-nxcdf.md](plan/v4.3.0-sprint1F-doxygen-nxcdf.md)
+Plan: [docs/plan/v4.3.0-sprint1F-doxygen-docs/nxcdf/nxcdf.md](plan/v4.3.0-sprint1F-doxygen-docs/nxcdf/nxcdf.md)
 
 #### Sprint 1G - Convert Data Types in One Function
 - Temporary CMake option `NEP_INTERNAL_CONVERT` defaults OFF (existing behavior); `NEP_HAS_INTERNAL_CONVERT` reports the effective build setting.
@@ -147,11 +147,11 @@ Plan: [docs/plan/v4.3.0-sprint1G-convert-data-types.md](plan/v4.3.0-sprint1G-con
 Plan: [docs/plan/v4.3.0-sprint1H-continued-conversion-changes.md](plan/v4.3.0-sprint1H-continued-conversion-changes.md)
 
 #### Sprint 1I - Better Documentation
-- New `docs/nxcdf_architecture.md` `@page` (UDF mechanism as in current netcdf-c main with 64 slots — no mention of the old 10-slot scheme — slot 9, dispatch table, `NXCDF_*_INFO_T` state, hidden attributes, metadata/`_enddef` lifecycle, compatibility modes, EBAIL/ELOG, conversion engine), added to `INPUT` and `@ref`'d from function docs.
+- New `docs/nxcdf/nxcdf_architecture.md` `@page` (UDF mechanism as in current netcdf-c main with 64 slots — no mention of the old 10-slot scheme — slot 9, dispatch table, `NXCDF_*_INFO_T` state, hidden attributes, metadata/`_enddef` lifecycle, compatibility modes, EBAIL/ELOG, conversion engine), added to `INPUT` and `@ref`'d from function docs.
 - Expand every `/**` block in all 9 `src/nxcdf/*.c` files (incl. `nxcdf_convert.c`) and `nxcdf_internal.h`/`nxcdf_err.h` from one-liners to end-user prose: lifecycle role, brief concept explanations, `@ref` links; fix skeleton blocks (e.g. `is_reserved_att`) and stale params.
 - Plain `/*` comments: a walkthrough paragraph atop each function body plus targeted "why" comments (HDF5 idioms, ownership/refcount, format quirks, `nxcdf_convert.c` rounding/aliasing); nothing on self-evident lines.
 - `include/nxcdf/nxcdf.h` and the nxCDF parts of `include/nep.h` (`NC_NXCDF`, reference API, `nc_*_bfloat16`) get the same end-user depth.
-- `docs/nxcdf.md` gains a "How it works" section; `docs/NXCDF_float16.md` and `docs/mainpage.md` get a first-use-of-terms pass and pointers to the architecture page.
+- `docs/nxcdf/nxcdf.md` gains a "How it works" section; `docs/nxcdf/NXCDF_float16.md` and `docs/mainpage.md` get a first-use-of-terms pass and pointers to the architecture page.
 - Docs build stays warning-free (`WARN_AS_ERROR`); comment-only changes, `ctest` unaffected. No Spack/conda recipe changes.
 - Out of scope: `test/`/`examples/` docs, other UDF readers' deep docs, `EXTRACT_ALL`/`WARN_IF_UNDOCUMENTED` enforcement, code changes, IEEE float16 (Sprint 1J), release notes (Sprint 2).
 
@@ -161,10 +161,10 @@ Plan: [docs/plan/v4.3.0-sprint1I-better-documentation.md](plan/v4.3.0-sprint1I-b
 - `nxcdf_convert_type()` drops the HDF5 float16 exception: NEP RNE conversion both directions, corrected boundary ((65504, 65520) → `0x7bff`, ≥ 65520 finite → ±inf + `NC_ERANGE`), single rounding from double; `nxcdf_conversion_dxpl()`/`nxcdf_conversion_exception()` removed.
 - New `libnep` API `nc_{get,put}_{var,var1,vara,vars}_float16` with `nc_float16_t` (`_Float16` when `__FLT16_MAX__`, else `uint16_t`), mirroring `nc_*_bfloat16`; raw bits on `NC_FLOAT16`, NEP RNE + `NC_ERANGE` on `NC_FLOAT`/`NC_DOUBLE`; new test `tst_nep_float16`, boundary pins updated in `tst_nxcdf_conv`/`_range`/`_internal_convert`.
 - Full bfloat16 example mirror: `float16.c`/`float16_conv.h`/`float16_perf.c` (float32 / `nc_*_float16` / typed x contiguous / deflate1, disk-bound), `make_float16_sample` + committed `gdas_sfc_sample_float16.nc`, `float16_io_perf.c`, plots and committed reference artifacts. `prate_ave` subnormals pass a combined rel/abs error gate.
-- Docs updated across `NXCDF_float16.md`, `float16.md`, `nxcdf.md`, `nxcdf_architecture.md`, `prd.md`, `NXCDF_plan.md`; ctest stays green and docs warning-free. No Spack/conda changes.
+- Docs updated across `docs/nxcdf/NXCDF_float16.md`, `docs/nxcdf/float16.md`, `docs/nxcdf/nxcdf.md`, `docs/nxcdf/nxcdf_architecture.md`, `prd.md`, `NXCDF_plan.md`; ctest stays green and docs warning-free. No Spack/conda changes.
 - Out of scope: #377-#380, #382, #386, `tst_nxcdf_float16` re-enablement, typed FP8/FP6/FP4, float16 attributes/varm/Fortran, benchmark CI, release notes (Sprint 2).
 
-Plan: [docs/plan/v4.3.0-sprint1J-ieee-float16.md](plan/v4.3.0-sprint1J-ieee-float16.md)
+Plan: [docs/plan/v4.3.0-sprint1J-ieee-docs/nxcdf/float16.md](plan/v4.3.0-sprint1J-ieee-docs/nxcdf/float16.md)
 
 #### Sprint 1K - Do Filters work with NXCDF?
 - Yes: `nc_def_var_filter()` implemented on `var->filters` via netcdf-c's exported `NC4_hdf5_*` helpers in new `nxcdf_filter.c`; deflate/fletcher32 setters moved there with upstream parity (no removal, level-0 rule, `NC_ELATEDEF` on created vars, fletcher32-first pipeline order). Free szip/bzip2/zstd/`nc_inq_var_filter` wrappers; real `inq_filter_avail` replaces `NC_NOOP`.
@@ -179,7 +179,7 @@ Plan: [docs/plan/v4.3.0-sprint1K-def-var-filter.md](plan/v4.3.0-sprint1K-def-var
 - New `NC_STD_REF` (=30) maps to `H5T_STD_REF` — 64-byte `H5R_ref_t` tokens as opaque `nc_std_ref_t`; native mode only, `NC_OPAQUE` class, allowed on variables and attributes; still no coord vars or compound members.
 - New API in `src/nxcdf/nxcdf_ref.c`, declared in `nep.h`: `nc_ref_object`/`nc_deref_object`, `nc_ref_region`/`nc_deref_region` (regular strided hyperslabs only), `nc_ref_attr`/`nc_deref_attr`, external-file creators `nc_ref_*_ext`, `nc_ref_get_type`/`nc_ref_get_file_name`/`nc_ref_get_obj_name`, and `nc_ref_free` (tokens hold open file references); `nc_deref_*` return `NC_ENOTNC4` for external targets.
 - Rewrite `tst_nxcdf_ref` (object/region/attr/external round-trips, token inquiry, mode rejections) and update `tst_nxcdf_internal_convert`.
-- Update `docs/nxcdf.md`, `docs/design.md`, `docs/prd.md`, `docs/prfaq.md`, `NXCDF_plan.md` and the hdf5/nxcdf skills; `roadmap_v3.md` and `releases/v4.0.0.md` stay historical.
+- Update `docs/nxcdf/nxcdf.md`, `docs/design.md`, `docs/prd.md`, `docs/prfaq.md`, `NXCDF_plan.md` and the hdf5/nxcdf skills; `roadmap_v3.md` and `releases/v4.0.0.md` stay historical.
 - Out of scope: external deref via NetCDF, legacy ref datasets, refs in compounds/coord vars, varm/Fortran/dump tools, release notes (Sprint 2), Spack/conda.
 
 Plan: [docs/plan/v4.3.0-sprint1L-reference-types.md](plan/v4.3.0-sprint1L-reference-types.md)
@@ -190,7 +190,7 @@ Ratify the code's current behavior — small-float coordinate variables are allo
 - FP8/FP6/FP4 documented as allowed (untested); the `NC_STD_REF` coord-var doc ban is removed the same way.
 - Fix found in-session staleness: `NXCDF_rename_var` detects the coord var *after* updating its name (dead dim-rename block) and `NXCDF_rename_dim` leaves the in-memory var name stale; make inquiry match post-reopen state.
 - Extend `tst_nxcdf_var` (bf16 fixed + dependent var, f16 unlimited append/reopen, `NC_ENOTNC4` in both compat modes) and add in-session rename checks to `tst_nxcdf_rename`.
-- Remove the ban from `NXCDF_plan.md`, `NXCDF_float16.md`, `float16.md`, `nxcdf.md`, `refs.md`, the status doc, and both Sprint 9/10 copies in `roadmap.md`/`roadmap_v3.md`; close #380.
+- Remove the ban from `NXCDF_plan.md`, `docs/nxcdf/NXCDF_float16.md`, `docs/nxcdf/float16.md`, `docs/nxcdf/nxcdf.md`, `docs/nxcdf/refs.md`, the status doc, and both Sprint 9/10 copies in `roadmap.md`/`roadmap_v3.md`; close #380.
 - Out of scope: FP8/FP6/FP4/complex/bitfield coord-var testing, the subgroup name-collision edge (→ 1M candidate), #377/#379/#382/#386, CI, release notes (Sprint 2).
 
 Plan: [docs/plan/v4.3.0-sprint1L1-small-float-coord-vars.md](plan/v4.3.0-sprint1L1-small-float-coord-vars.md)
@@ -198,7 +198,7 @@ Plan: [docs/plan/v4.3.0-sprint1L1-small-float-coord-vars.md](plan/v4.3.0-sprint1
 #### Sprint 1L2 - Port More nc_test4 Tests
 - Port 5 of the biggest upstream `nc_test4` tests to nxCDF (native mode only): `tst_camrun` (7.4k-line CAM metadata stress), `tst_atts3`, `tst_dims`, `tst_vars`, `tst_atts1`; kept near-verbatim via new `test/nxcdf/nc_test4/` `err_macros.h`/`nc_tests.h` shims, and `tst_rename.c` migrates to them.
 - Runtime failures surfaced real backend gaps; they were fixed in-sprint (upstream-compatible validation, mode transitions, `_FillValue`, attribute ordering, coord-var break/reform, markerless-scale loading). All six ports pass.
-- Enabled ports run in `nxcdf.yml` CI automatically; `docs/nxcdf_status_v4_3_0.md` updated.
+- Enabled ports run in `nxcdf.yml` CI automatically; `docs/nxcdf/nxcdf_status_v4_3_0.md` updated.
 - Out of scope: all other nc_test4 ports incl. the feature-blocked set (user types → 1N, `nc_set_fill`/`nc_rename_grp`/var chunk cache → 1O, `NC_STRING` → 1P), failure fixes, #379 re-enablement (1M), parallel/`.cdl`-diff/perf ports, release notes (Sprint 2).
 
 Plan: [docs/plan/v4.3.0-sprint1L2-port-nc-test4.md](plan/v4.3.0-sprint1L2-port-nc-test4.md)
@@ -318,7 +318,7 @@ Plan: [docs/plan/v4.3.0-sprint1U-fix-issue-389.md](plan/v4.3.0-sprint1U-fix-issu
 - `nc_create_par` requires `NC_NXCDF|NC_NETCDF4` (upstream rejects non-`NC_NETCDF4` creates without PnetCDF); `nc_open_par` takes bare `NC_NXCDF`. Comm/info arrive via dispatch `parameters` (private `NXCDF_MPI_INFO`, ABI twin of upstream's internal `NC_MPI_INFO`), are `MPI_Comm_dup`/`MPI_Info_dup`'d into file state, and configure `H5Pset_fapl_mpio` + collective metadata ops on the FAPL.
 - New `NEP_ENABLE_NXCDF_PARALLEL` option (FATAL_ERROR without MPI C, parallel HDF5, `NC_HAS_PARALLEL4`); emits `NEP_HAS_NXCDF_PARALLEL`. `parameters != NULL` without the feature → `NC_ENOPAR`; deprecated `NC_MPIIO`/`NC_PAR` flags stay rejected; `ncnxcdf` links `MPI::MPI_C`.
 - New `tst_nxcdf_parallel` via `mpiexec -n 4` under label `nxcdf_parallel`, gated on `NEP_ENABLE_PARALLEL_TESTS`; `ci-parallel.yml` switches its netcdf-c to `main` (64-slot) and enables nxCDF + the option.
-- Spack: no new variant — `+nxcdf+parallel @4.3.0:` passes `NEP_ENABLE_NXCDF_PARALLEL`; docs (`nxcdf.md`, `prfaq.md` parallel answer, `prd.md`, `design.md`, README, status doc) updated.
+- Spack: no new variant — `+nxcdf+parallel @4.3.0:` passes `NEP_ENABLE_NXCDF_PARALLEL`; docs (`docs/nxcdf/nxcdf.md`, `prfaq.md` parallel answer, `prd.md`, `design.md`, README, status doc) updated.
 - Out of scope: `nc_var_par_access`/collective vs independent transfers (1V2), upstream `tst_parallel*` ports/interchange/benchmarks (1V3), SWMR (1V4-1V5), VDS/in-memory/mmap (v4.4.0), Fortran parallel wrappers, pnetcdf, release notes (Sprint 2).
 
 Plan: [docs/plan/v4.3.0-sprint1V1-parallel-io-foundation.md](plan/v4.3.0-sprint1V1-parallel-io-foundation.md)
@@ -338,7 +338,7 @@ Plan: [docs/plan/v4.3.0-sprint1V2-collective-independent-data-access.md](plan/v4
 - Bidirectional interchange test: nxCDF-written files read through the upstream dispatcher and upstream-written files read through nxCDF, parallel and serial opens.
 - New `ci-parallel-mpich.yml`: MPICH-built dependency stack, `nxcdf_parallel` label only. Plugin matrix: zstd (required) + bzip2 (gated) via `HDF5_PLUGIN_PATH`/`NEP_ZSTD_PLUGIN_DIR`.
 - New `examples/nxcdf/parallel_perf.c` under `NEP_ENABLE_BENCHMARKS`: 4-rank disk-bound collective write/read, committed CSV/machine/plot artifacts.
-- Update parallel scope in `nxcdf.md`, status doc, `prd.md`, `prfaq.md`, `design.md`; no Spack/conda changes.
+- Update parallel scope in `docs/nxcdf/nxcdf.md`, status doc, `prd.md`, `prfaq.md`, `design.md`; no Spack/conda changes.
 - Out of scope: SWMR (1V4–1V5), parallel dynamic/string/`NC_STD_REF` I/O, Fortran parallel wrappers, upstream reading native-only types, MPI sanitizers, release notes (Sprint 2).
 
 Plan: [docs/plan/v4.3.0-sprint1V3-parallel-coverage-interchange.md](plan/v4.3.0-sprint1V3-parallel-coverage-interchange.md)
@@ -357,7 +357,7 @@ Plan: [docs/plan/v4.3.0-sprint1V4-swmr-writer-support.md](plan/v4.3.0-sprint1V4-
 - Accepts any file HDF5 accepts for SWMR read, including `NC_NETCDF4_MODEL` files whose superblock is v3 (checked via `H5Fget_info2`); no libver upgrade.
 - `int nc_swmr_refresh(int ncid)` `H5Drefresh`es every variable and dim-scale dataset then reloads extents into cached `dim->len`; whole-file like `nc_swmr_flush`, refresh is not a re-open (frozen-schema contract).
 - Extend `tst_nxcdf_swmr` with a new NEP-API reader helper `tst_nxcdf_swmr_nep_reader`, two-reader and close-ordering cases under `nxcdf_swmr`; mode/rejection coverage in open tests; normal+sanitizer CI.
-- SWMR usage guide (writer+reader) in `docs/nxcdf.md`, plus architecture/status/`prfaq`/`prd`/`design`/README updates. No Spack/conda changes.
+- SWMR usage guide (writer+reader) in `docs/nxcdf/nxcdf.md`, plus architecture/status/`prfaq`/`prd`/`design`/README updates. No Spack/conda changes.
 - Out of scope: MPI-IO SWMR, schema evolution for readers, per-var/implicit refresh, dynamic/user/ref/string SWMR data, Fortran SWMR, release notes (Sprint 2), VDS/in-memory/mmap (v4.4.0).
 
 Plan: [docs/plan/v4.3.0-sprint1V5-swmr-reader.md](plan/v4.3.0-sprint1V5-swmr-reader.md)
@@ -365,7 +365,7 @@ Plan: [docs/plan/v4.3.0-sprint1V5-swmr-reader.md](plan/v4.3.0-sprint1V5-swmr-rea
 #### Sprint 1V6 - External Reference Dereferencing
 - Make external object/region/attribute references usable through the NetCDF API: new `nc_ref_open_target` opens the external file as a caller-owned nxCDF session and the existing `nc_deref_*` calls resolve variables, groups, committed datatypes and attributes against it. Each call returns an independently owned session; token lifetime (`nc_ref_free`) is separate.
 - Require absolute target filenames (relative → `NC_EINVAL`) and read/write permission on targets — HDF5 2.1.1 may reopen external tokens read-write. Preserve `H5T_STD_REF` on-disk format; resolve by HDF5 reference identity, not stored path.
-- Datatype-attribute refs return owner `typeid` + attribute name only (value via raw HDF5). New `tst_nxcdf_ref_external` test under a `nxcdf_ref` label; update `docs/refs.md`, `nxcdf.md`, `design.md`, `prd.md`, `prfaq.md` and the hdf5/nxcdf skills. No Spack/conda changes.
+- Datatype-attribute refs return owner `typeid` + attribute name only (value via raw HDF5). New `tst_nxcdf_ref_external` test under a `nxcdf_ref` label; update `docs/nxcdf/refs.md`, `docs/nxcdf/nxcdf.md`, `design.md`, `prd.md`, `prfaq.md` and the hdf5/nxcdf skills. No Spack/conda changes.
 - Out of scope: read-only targets, relative/portable filenames and relocation (future work), legacy reference datatypes, nested references, irregular selections, parallel/SWMR/Fortran references, non-NetCDF HDF5 targets.
 
 Plan: [docs/plan/v4.3.0-sprint1V6-external-reference-dereferencing.md](plan/v4.3.0-sprint1V6-external-reference-dereferencing.md)
@@ -375,14 +375,14 @@ Plan: [docs/plan/v4.3.0-sprint1V6-external-reference-dereferencing.md](plan/v4.3
 - Any URL `nc_open` accepts: DAP2, DAP4, and NCZarr `file://`/byte-range stores; `s3://` only if the netcdf-c has `NC_HAS_S3` (untested). Read-only; no constraint expressions.
 - New `NEP_ENABLE_REMOTE_REFS` option (requires nxCDF; compile-check `NC_HAS_DAP2||NC_HAS_DAP4||NC_HAS_BYTERANGE`) emitting `NEP_HAS_REMOTE_REFS`; functions return `NC_ENOTBUILT` when off. Spack gains a `+remoterefs` variant `@4.3.0:` with `netcdf-c+dap`.
 - `tst_nxcdf_remote_ref` under `nxcdf_ref` runs in CI asserting `NC_ENOTBUILT` (CI deps are DAP/NCZarr-OFF); live URL coverage only via `NEP_REMOTE_TEST_URL`/`NEP_REMOTE_TEST_PATH` env vars, local verification never in CI. New `examples/nxcdf/remote_refs.c`.
-- Update `docs/refs.md`, `nxcdf.md`, `design.md`, `prd.md`, `prfaq.md`, `nep.h` Doxygen, and the opendap/nxcdf skills.
+- Update `docs/nxcdf/refs.md`, `docs/nxcdf/nxcdf.md`, `design.md`, `prd.md`, `prfaq.md`, `nep.h` Doxygen, and the opendap/nxcdf skills.
 - Out of scope: `NC_STD_REF` tokens for remote data (impossible — tokens store filenames), `s3://`/ROS3/other object stores, write access, caching, constraint/subsetting APIs, Fortran wrappers, CI DAP/NCZarr dependency changes, release notes (Sprint 2).
 
 Plan: [docs/plan/v4.3.0-sprint1V7-remote-references.md](plan/v4.3.0-sprint1V7-remote-references.md)
 
 #### Sprint 1V8 - Rename, Cleanup, and Docs
 
-Plan: [docs/plan/v4.3.0-sprint1V8-rename-nxcdf.md](plan/v4.3.0-sprint1V8-rename-nxcdf.md)
+Plan: [docs/plan/v4.3.0-sprint1V8-rename-docs/nxcdf/nxcdf.md](plan/v4.3.0-sprint1V8-rename-docs/nxcdf/nxcdf.md)
 
 - Change project name from nextcdf4 to nxcdf. Change all documents and code. Change the code directory to nxcdf.
 - Create include/nxcdf/nxcdf.h and move nxcdf definitions from nep.h.
@@ -410,7 +410,7 @@ Plan: [docs/plan/v4.3.0-sprint1X-current-netcdf-c-release.md](plan/v4.3.0-sprint
 - Port the three remaining dedicated upstream rename tests to `test/nxcdf/nc_test4/`: `tst_rename2.c`, `tst_rename3.c`, and `renamegroup`/`run_grp_rename.sh` folded into a self-contained C test `tst_grp_rename.c` (structure asserted via API — no `ncgen`/`ncdump` dependency).
 - Un-comment upstream-disabled cases (`varid` stability assertions, coord-var onto dim name, the coord-var name exchange, the `nc_sync` rename path); keep enabled where nxCDF passes, re-comment with a GitHub issue where it does not.
 - Native `NC_NXCDF` mode only, format loops restricted to index 0 per the 1L2 convention.
-- New `docs/nxcdf_renames.md` Doxygen `@page` documenting what is broken in netcdf-c and how nxCDF fixes it; linked from `nxcdf.md`/`nxcdf_architecture.md` and added to `Doxyfile.in` `INPUT`.
+- New `docs/nxcdf/nxcdf_renames.md` Doxygen `@page` documenting what is broken in netcdf-c and how nxCDF fixes it; linked from `docs/nxcdf/nxcdf.md`/`docs/nxcdf/nxcdf_architecture.md` and added to `Doxyfile.in` `INPUT`.
 - File issues: one for remaining rename coverage in `tst_rehash`/`tst_grps`/`tst_vars2`/`tst_utf8`/`tst_dims` (next sprint), one per rename case still failing.
 - Out of scope: compat-mode port runs, utility-dependent shell test, fixing surfaced defects, Spack/conda/CI changes, release notes (Sprint 2).
 
@@ -420,7 +420,7 @@ Plan: [docs/plan/v4.3.0-sprint1Y-rename-tests.md](plan/v4.3.0-sprint1Y-rename-te
 - #398: `nxcdf_break_coord_var` strips all dimscale markers (CLASS/NAME, not just `_Netcdf4Dimid`) from the former coord var's dataset — no phantom dimscale visible to upstream readers.
 - #399: `nc_rename_dim` dim→var-name merge verified after the #398 fix (phantom link was the blocker); `nc_rename_grp` on the root group returns `NC_EBADGRPID` where nxCDF controls it.
 - #400 ports: whole `tst_rehash.c` plus extracted rename blocks as `tst_grps_rename.c`/`tst_vars2_rename.c`/`tst_utf8_rename.c` under the nc_test4 shims; upstream-`#if 0` rename-across-redef case tried; new failures fixed in-sprint; #398/#399 commented assertions re-enabled, phantom checked through the upstream dispatcher.
-- Update `docs/nxcdf_renames.md` and the status doc; close #398/#399/#400.
+- Update `docs/nxcdf/nxcdf_renames.md` and the status doc; close #398/#399/#400.
 - Out of scope: CI coverage work (dropped — the 1S `nxcdf-coverage` job exists), full-file ports of `tst_grps`/`tst_vars2`/`tst_utf8`, compat-mode port runs, upstream `inq_ncid` id-0 quirk, release notes (Sprint 2).
 
 Plan: [docs/plan/v4.3.0-sprint1Z-fix-rename-problems.md](plan/v4.3.0-sprint1Z-fix-rename-problems.md)
@@ -532,7 +532,7 @@ Plan: [docs/plan/v4.2.0-sprint7-conda.md](plan/v4.2.0-sprint7-conda.md)
 - Existing format-reader documentation (`docs/geotiff.md`, `docs/grib2.md`, `docs/fits.md`, etc.) establishes the page style and section order to follow.
 
 **Deliverables:**
-1. **`docs/nxcdf.md`** — dedicated user reference page covering:
+1. **`docs/nxcdf/nxcdf.md`** — dedicated user reference page covering:
    - Overview and relationship to the built-in NetCDF-4/HDF5 backend.
    - Build configuration (`NEP_ENABLE_NXCDF`), HDF5 version requirements (2.1.1+ required), and `nep_meta.h` feature macros.
    - Creating and opening files with `NC_NXCDF` and the `.ncrc` UDF9 autoload path.
@@ -543,9 +543,9 @@ Plan: [docs/plan/v4.2.0-sprint7-conda.md](plan/v4.2.0-sprint7-conda.md)
    - Limitations: explicit `NC_NXCDF` selection only (no magic-number dispatch), deprecated `nc_put_varm`/`nc_get_varm`, reference restrictions, and `NC_NETCDF4_MODEL` type restrictions.
    - Code examples for create/read/reopen, compatibility-mode files, and reference usage.
 
-2. **`docs/mainpage.md`** — add a nxCDF section to the Doxygen landing page with a brief description, UDF9 / `NC_NXCDF` mention, and a link to `docs/nxcdf.md`.
+2. **`docs/mainpage.md`** — add a nxCDF section to the Doxygen landing page with a brief description, UDF9 / `NC_NXCDF` mention, and a link to `docs/nxcdf/nxcdf.md`.
 
-3. **`docs/formats.md`** — add nxCDF as a UDF9 backend entry (distinct from the read-only format readers) with a link to `docs/nxcdf.md`; preserve the existing UDF slot table and autoload examples.
+3. **`docs/formats.md`** — add nxCDF as a UDF9 backend entry (distinct from the read-only format readers) with a link to `docs/nxcdf/nxcdf.md`; preserve the existing UDF slot table and autoload examples.
 
 4. **`docs/design.md`** — update the architecture and project-structure sections:
    - Remove "(planned)" from the `src/nxcdf` entry.
@@ -568,7 +568,7 @@ Plan: [docs/plan/v4.2.0-sprint7-conda.md](plan/v4.2.0-sprint7-conda.md)
 8. **Doxygen integration** — verify that `src/nxcdf/*.c` and `src/nxcdf/*.h` source files are included in Doxygen `INPUT` paths, that existing file-level `@file`/`@brief` comments render, and that any new documentation cross-references resolve correctly.
 
 **Implementation sequence:**
-1. Draft `docs/nxcdf.md` using the established format-reader page template.
+1. Draft `docs/nxcdf/nxcdf.md` using the established format-reader page template.
 2. Update `docs/mainpage.md` with a nxCDF section.
 3. Update `docs/formats.md` with a nxCDF backend entry.
 4. Update `docs/design.md` architecture and project-structure sections.
@@ -578,8 +578,8 @@ Plan: [docs/plan/v4.2.0-sprint7-conda.md](plan/v4.2.0-sprint7-conda.md)
 8. Run the Doxygen build (`cmake --build build --target docs`) and fix any warnings or broken cross-references.
 
 **Verification and acceptance criteria:**
-- `docs/nxcdf.md` exists, follows the existing format-reader style, and covers every deliverable topic listed above.
-- `docs/mainpage.md` links to `nxcdf.md` and mentions `NC_NXCDF` / UDF9.
+- `docs/nxcdf/nxcdf.md` exists, follows the existing format-reader style, and covers every deliverable topic listed above.
+- `docs/mainpage.md` links to `docs/nxcdf/nxcdf.md` and mentions `NC_NXCDF` / UDF9.
 - All internal cross-references in new and updated docs resolve without broken links.
 - `cmake --build build --target docs` completes with zero Doxygen warnings.
 - New and updated documentation is consistent with `docs/plan/NXCDF_plan.md`, the detailed v4.0.0 sprint descriptions in this roadmap, and the actual `src/nxcdf/` implementation and public headers.
@@ -605,7 +605,7 @@ Plan: [docs/plan/v4.2.0-sprint7-conda.md](plan/v4.2.0-sprint7-conda.md)
 - Instrument nxCDF lifecycle and metadata functions, replacing temporary `fprintf(stderr, ...)` debug prints with `ELOG(...)` calls.
 - In `NC_NXCDF_initialize()`, read `NEP_LOG_LEVEL` and call `nep_set_log_level()`.
 - Add `test/nxcdf/tst_nxcdf_logging.c` to verify output at level 3, suppression at `-1`, and HDF5 failure logging.
-- Update `docs/nxcdf.md` and `docs/releases/v4.1.0.md`.
+- Update `docs/nxcdf/nxcdf.md` and `docs/releases/v4.1.0.md`.
 
 **Verification and acceptance criteria:**
 - A default NEP build sets `NEP_HAS_LOGGING=1`; `nep_set_log_level()` controls nxCDF diagnostic output.
