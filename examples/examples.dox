@@ -13,7 +13,15 @@
  *
  * @subsection nxcdf_c nxCDF (C)
  *
- * Located in `examples/nxcdf/`:
+ * Located in `examples/nxcdf/`. The `fun_*.c` programs are minimal,
+ * heavily commented tutorials - one per nxCDF feature - each paired
+ * with a `docs/nxcdf/fun_<feature>.md` page:
+ * - @ref fun_float16.c - 16-bit floats (fun_float16.F90 is the Fortran mirror)
+ * - @ref fun_renames.c - Coordinate-variable and dimension renames that break upstream
+ * - @ref fun_swmr_writer.c / fun_swmr_reader.c - SWMR live publication; fun_swmr.sh runs both
+ * - @ref fun_refs.c - Local and external NC_STD_REF references
+ * - @ref fun_remote_refs.c - Remote (URL, object path) references
+ * - @ref fun_complex.c - NC_COMPLEX/NC_DOUBLECOMPLEX types
  * - @ref bfloat16.c - Store real GDAS temperature data as NC_BFLOAT16 with the nc_*_bfloat16() functions
  * - @ref bfloat16_perf.c - float32 vs bfloat16 (user-code and internal conversion) size and I/O benchmark, CSV output
  * - @ref bfloat16_io_perf.c - float32 vs bfloat16 write/read benchmark with data already in bfloat16 (no conversion), CSV output

@@ -110,7 +110,7 @@ There is no magic-number dispatch for nxCDF because HDF5 files are already owned
 **A:** nxCDF adds small floating-point types (`NC_FLOAT16`, `NC_BFLOAT16`, `NC_FLOAT8_E4M3`, `NC_FLOAT8_E5M2`, `NC_FLOAT6_E2M3`, `NC_FLOAT6_E3M2`, `NC_FLOAT4_E2M1`), complex numbers (`NC_COMPLEX`, `NC_DOUBLECOMPLEX`), bitfields (`NC_BITFIELD8/16/32/64`), and HDF5 references (`NC_STD_REF`, covering object, region, and attribute targets). These types require native nxCDF mode and are not available in `NC_NETCDF4_MODEL` compatibility mode.
 
 #### Q: Can nxCDF files reference remote (OPeNDAP/NCZarr) datasets?
-**A:** Yes, when NEP is built with `-DNEP_ENABLE_REMOTE_REFS=ON` against a remote-capable NetCDF-C (DAP2, DAP4 or byte-range/NCZarr). A remote reference is a stored `(URL, object path)` string pair — no HDF5 token is involved. `nc_ref_open_remote` opens the URL with `nc_open` and resolves the path in one call, returning a caller-owned read-only session; `nc_ref_resolve` resolves further paths on that session. Without the option the functions return `NC_ENOTBUILT`. See [references](refs.md).
+**A:** Yes, when NEP is built with `-DNEP_ENABLE_REMOTE_REFS=ON` against a remote-capable NetCDF-C (DAP2, DAP4 or byte-range/NCZarr). A remote reference is a stored `(URL, object path)` string pair — no HDF5 token is involved. `nc_ref_open_remote` opens the URL with `nc_open` and resolves the path in one call, returning a caller-owned read-only session; `nc_ref_resolve` resolves further paths on that session. Without the option the functions return `NC_ENOTBUILT`. See [references](nxcdf/refs.md).
 
 #### Q: Can nxCDF files be read by upstream netcdf-c?
 **A:** Files created with the `NC_NETCDF4_MODEL` compatibility flag are written with HDF5 Superblock v1 and can be read by upstream netcdf-c linked against HDF5 1.10.x or later. Native nxCDF files use HDF5 Superblock v3 and require HDF5 1.14.x or later; whether upstream netcdf-c can read them depends on the HDF5 version it was built with.
@@ -230,13 +230,13 @@ active SWMR file still fails — and call `nc_swmr_refresh(ncid)` to see
 published appends and updated `nc_inq_dimlen` lengths. Multiple independent
 readers are supported; HDF5 requires the reader superblock to be v3 and the
 reader to `H5Drefresh` datasets (there is no `H5Fstart_swmr_read`). See
-[nxCDF](nxcdf.md) for examples and errors.
+[nxCDF](nxcdf/nxcdf.md) for examples and errors.
 
 #### Q: Can I control nxCDF fill, cache settings and group names?
-**A:** Yes, starting with v4.3.0 Sprint 1O. `nc_set_fill` sets the session default for newly defined eligible variables; existing variables and explicit per-variable overrides stay unchanged, and reopen resets the default to `NC_FILL`. `nc_set_var_chunk_cache` applies actual HDF5 cache settings even in read-only/data mode; overrides last only for the session, and `nc_get_var_chunk_cache` reports effective chunked settings. Group creation/rename work in native and `NC_NETCDF4_MODEL` modes, preserving descendants and data; classic-model groups remain unsupported. See [nxCDF](nxcdf.md) for validation, fill exclusions and cache details.
+**A:** Yes, starting with v4.3.0 Sprint 1O. `nc_set_fill` sets the session default for newly defined eligible variables; existing variables and explicit per-variable overrides stay unchanged, and reopen resets the default to `NC_FILL`. `nc_set_var_chunk_cache` applies actual HDF5 cache settings even in read-only/data mode; overrides last only for the session, and `nc_get_var_chunk_cache` reports effective chunked settings. Group creation/rename work in native and `NC_NETCDF4_MODEL` modes, preserving descendants and data; classic-model groups remain unsupported. See [nxCDF](nxcdf/nxcdf.md) for validation, fill exclusions and cache details.
 
 #### Q: Can nxCDF store strings and nested string data?
-**A:** Yes, in native and NetCDF-4-model files, including strings in compound/array members and vlen bases. Values and attributes survive reopen; model-mode output interchanges with upstream netcdf-c, and nxCDF can update upstream-created string files. Writes borrow your buffers, while reads and fill inquiries return owned payloads: use `nc_free_string` for standalone arrays and recursive `nc_reclaim_data` for nested values before closing the file. NULL standalone inputs/default fills read as empty strings; standalone string no-fill is rejected. New strings are UTF-8-tagged without transcoding, and legacy ASCII tags remain supported. Dynamic filled datasets allocate storage early to make read-only fills safe under HDF5 2.1.1, so sparse extensions may cost more storage. Wider fixed-length HDF5 strings, classic-model strings and reference nesting remain unsupported. See [nxCDF](nxcdf.md) for layouts, ownership and selected test coverage.
+**A:** Yes, in native and NetCDF-4-model files, including strings in compound/array members and vlen bases. Values and attributes survive reopen; model-mode output interchanges with upstream netcdf-c, and nxCDF can update upstream-created string files. Writes borrow your buffers, while reads and fill inquiries return owned payloads: use `nc_free_string` for standalone arrays and recursive `nc_reclaim_data` for nested values before closing the file. NULL standalone inputs/default fills read as empty strings; standalone string no-fill is rejected. New strings are UTF-8-tagged without transcoding, and legacy ASCII tags remain supported. Dynamic filled datasets allocate storage early to make read-only fills safe under HDF5 2.1.1, so sparse extensions may cost more storage. Wider fixed-length HDF5 strings, classic-model strings and reference nesting remain unsupported. See [nxCDF](nxcdf/nxcdf.md) for layouts, ownership and selected test coverage.
 
 #### Q: Can I use nxCDF from Fortran?
 **A:** Enable both nxCDF and Fortran and use `netcdf` plus `nep_nxcdf`.
@@ -246,7 +246,7 @@ scalar–rank-7 float16/bfloat16 bit-buffer I/O with one-based Fortran selection
 Standard real32/real64 NetCDF-Fortran I/O performs numeric half conversion; the new
 wrappers exchange raw `integer(c_int16_t)` encodings. Reference wrappers and general
 enhanced-type value interfaces are deferred beyond v4.3.0; constants alone do not
-supply them. See [nxCDF Fortran](nxcdf_fortran.md) for linkage and an example.
+supply them. See [nxCDF Fortran](nxcdf/nxcdf_fortran.md) for linkage and an example.
 
 #### Q: Can I use NEP on Windows?
 **A:** Currently, NEP targets Linux and Unix platforms. Windows support may be added in future releases based on community demand.

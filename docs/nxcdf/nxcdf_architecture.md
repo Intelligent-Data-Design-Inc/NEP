@@ -3,7 +3,7 @@
 This page explains how the nxCDF backend works internally. It is
 written for readers who know netCDF at the `nc_open()`/`nc_put_var()`
 level but have not looked inside a format backend. The user-facing
-guide is @ref md_docs_2nxcdf.
+guide is @ref md_docs_2nxcdf_2nxcdf.
 
 ## The UDF mechanism
 

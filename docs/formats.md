@@ -34,7 +34,7 @@ dependencies, resources, and examples:
 | DICOM | UDF6 | [DICOM](dicom.md) |
 | Legacy PDB | UDF7 | [PDB](pdb.md) |
 | PDBx/mmCIF | UDF8 | [mmCIF](mmcif.md) |
-| nxCDF | UDF9 | [nxCDF](nxcdf.md) |
+| nxCDF | UDF9 | [nxCDF](nxcdf/nxcdf.md) |
 
 For NetCDF-4 LZ4/BZIP2 compression, see the separate
 [nep-compress guide](https://github.com/captainkirk99/nep-compress/blob/main/docs/compression.md).

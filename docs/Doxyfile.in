@@ -934,7 +934,7 @@ WARN_LOGFILE           =
 # Note: If this tag is empty the current directory is searched.
 
 INPUT                  = @abs_top_srcdir@/fsrc/nep_nxcdf.F90 \
-                         @abs_top_srcdir@/docs/nxcdf_fortran.md \
+                         @abs_top_srcdir@/docs/nxcdf/nxcdf_fortran.md \
                          @abs_top_srcdir@/src/nep.c \
                          @abs_top_srcdir@/src/pds4dispatch.c \
                          @abs_top_srcdir@/src/pds4file.c \
@@ -982,12 +982,18 @@ INPUT                  = @abs_top_srcdir@/fsrc/nep_nxcdf.F90 \
                          @abs_top_srcdir@/docs/pdb.md \
                          @abs_top_srcdir@/docs/mmcif.md \
                          @abs_top_srcdir@/docs/examples.md \
-                         @abs_top_srcdir@/docs/nxcdf.md \
-                         @abs_top_srcdir@/docs/nxcdf_architecture.md \
-                         @abs_top_srcdir@/docs/nxcdf_renames.md \
-                         @abs_top_srcdir@/docs/refs.md \
-                         @abs_top_srcdir@/docs/NXCDF_float16.md \
-                         @abs_top_srcdir@/docs/float16.md \
+                         @abs_top_srcdir@/docs/nxcdf/nxcdf.md \
+                         @abs_top_srcdir@/docs/nxcdf/nxcdf_architecture.md \
+                         @abs_top_srcdir@/docs/nxcdf/nxcdf_renames.md \
+                         @abs_top_srcdir@/docs/nxcdf/refs.md \
+                         @abs_top_srcdir@/docs/nxcdf/NXCDF_float16.md \
+                         @abs_top_srcdir@/docs/nxcdf/float16.md \
+                         @abs_top_srcdir@/docs/nxcdf/fun_float16.md \
+                         @abs_top_srcdir@/docs/nxcdf/fun_renames.md \
+                         @abs_top_srcdir@/docs/nxcdf/fun_swmr.md \
+                         @abs_top_srcdir@/docs/nxcdf/fun_refs.md \
+                         @abs_top_srcdir@/docs/nxcdf/fun_remote_refs.md \
+                         @abs_top_srcdir@/docs/nxcdf/fun_complex.md \
                          @abs_top_srcdir@/examples \
                          @abs_top_srcdir@/src/nxcdf \
                          @abs_top_srcdir@/include/nxcdf/nxcdf.h

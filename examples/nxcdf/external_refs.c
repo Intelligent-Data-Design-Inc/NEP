@@ -52,7 +52,7 @@
  * - nc_ref_free()         Release a token
  *
  * **Related Examples:**
- * - docs/refs.md - The full reference API documentation
+ * - docs/nxcdf/refs.md - The full reference API documentation
  *
  * @author Edward Hartnett, Intelligent Data Design, Inc.
  */

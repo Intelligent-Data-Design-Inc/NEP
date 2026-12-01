@@ -92,9 +92,9 @@ Dimensions are stored as HDF5 dimension scales; `_Netcdf4Coordinates` provides f
 
 Standard `NC_BYTE`…`NC_UINT64`, `NC_FLOAT`, `NC_DOUBLE`, `NC_CHAR`, `NC_STRING` plus native-only types: `NC_FLOAT16`, `NC_BFLOAT16`, `NC_FLOAT8_E4M3/E5M2`, `NC_FLOAT6_E2M3/E3M2`, `NC_FLOAT4_E2M1`, `NC_COMPLEX`, `NC_DOUBLECOMPLEX`, `NC_BITFIELD8/16/32/64`, `NC_STD_REF`. See the `hdf5` skill for the full `nc_type` → HDF5 type mapping table.
 
-Small floats and bitfields move as raw bit patterns through untyped calls; `NC_FLOAT16`/`NC_BFLOAT16` additionally support typed float/double calls via HDF5 conversion (see `docs/NXCDF_float16.md`). Typed calls on FP8/FP6/FP4 vars, and text/integer calls on small floats, return `NC_EBADTYPE`.
+Small floats and bitfields move as raw bit patterns through untyped calls; `NC_FLOAT16`/`NC_BFLOAT16` additionally support typed float/double calls via HDF5 conversion (see `docs/nxcdf/NXCDF_float16.md`). Typed calls on FP8/FP6/FP4 vars, and text/integer calls on small floats, return `NC_EBADTYPE`.
 
-Reference APIs (`nc_ref_object`, `nc_ref_region`, `nc_ref_attr`, `nc_deref_*`, `nc_ref_*_ext`, `nc_ref_open_target`, `nc_ref_get_*`, `nc_ref_free`) are declared in `nep.h` and implemented in `src/nxcdf/nxcdf_ref.c`; `nc_std_ref_t` tokens round-trip through `NC_STD_REF` variables and attributes. External targets need absolute filenames and writable files; `nc_ref_open_target` returns a caller-owned session opened with the private `NXCDF_CLOSE_WEAK` mode bit (matching HDF5's default-FAPL internal reopen), and `nc_deref_*` verify the opened object's `H5O_info2_t.fileno` matches the session file. See `docs/refs.md`.
+Reference APIs (`nc_ref_object`, `nc_ref_region`, `nc_ref_attr`, `nc_deref_*`, `nc_ref_*_ext`, `nc_ref_open_target`, `nc_ref_get_*`, `nc_ref_free`) are declared in `nep.h` and implemented in `src/nxcdf/nxcdf_ref.c`; `nc_std_ref_t` tokens round-trip through `NC_STD_REF` variables and attributes. External targets need absolute filenames and writable files; `nc_ref_open_target` returns a caller-owned session opened with the private `NXCDF_CLOSE_WEAK` mode bit (matching HDF5's default-FAPL internal reopen), and `nc_deref_*` verify the opened object's `H5O_info2_t.fileno` matches the session file. See `docs/nxcdf/refs.md`.
 
 ## Coding Conventions
 
@@ -141,7 +141,7 @@ Doxygen file headers with `@file`, `@brief`, `@author Edward Hartnett`, `@date`,
 
 ## Documentation
 
-- `docs/nxcdf.md` — user-facing backend doc (modes, types, reference API, limitations).
-- `docs/NXCDF_float16.md` — float16/bfloat16 user guide and benchmarks.
+- `docs/nxcdf/nxcdf.md` — user-facing backend doc (modes, types, reference API, limitations).
+- `docs/nxcdf/NXCDF_float16.md` — float16/bfloat16 user guide and benchmarks.
 - `docs/plan/NXCDF_plan.md` — full architecture, UDF slot assignment, compatibility contract.
 - `docs/roadmap.md` — implementation sprints and acceptance criteria.

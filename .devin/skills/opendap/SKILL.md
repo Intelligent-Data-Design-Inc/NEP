@@ -378,7 +378,7 @@ resolve in one call, returning a caller-owned read-only session) and
 stores — not only OPeNDAP. Constraint expressions are out of scope.
 Requires `NEP_ENABLE_REMOTE_REFS` (check `NC_HAS_DAP2`/`NC_HAS_DAP4`/
 `NC_HAS_BYTERANGE` in `netcdf_meta.h`); returns `NC_ENOTBUILT` when
-off. See `docs/refs.md` and `src/nxcdf/nxcdf_remoteref.c`.
+off. See `docs/nxcdf/refs.md` and `src/nxcdf/nxcdf_remoteref.c`.
 
 ## Additional Resources
 

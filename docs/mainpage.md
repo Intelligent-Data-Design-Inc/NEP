@@ -25,7 +25,7 @@ See **[Format Readers](formats.md)** — usage, code examples, and dependency in
 
 Optional alternative NetCDF-4/HDF5 backend selected explicitly with `NC_NXCDF` (UDF9). It supports the full enhanced NetCDF-4 data model, variable I/O, chunking, compression, and new atomic types (`NC_FLOAT16`, small floating-point types, complex numbers, bitfields, and HDF5 references) while coexisting with netcdf-c's built-in HDF5 backend. Files written in `NC_NETCDF4_MODEL` compatibility mode remain readable by upstream netcdf-c. Not all NetCDF-4 features are implemented yet.
 
-See **[nxCDF](nxcdf.md)** — selection flags, compatibility modes, supported types, and examples — **[nxCDF Architecture](nxcdf_architecture.md)** — how the UDF dispatch table, per-object state, and hidden attributes work — and **[nxCDF float16 storage](NXCDF_float16.md)** — the `NC_FLOAT16`/`NC_BFLOAT16` user guide with examples and benchmark results. For an overview of bfloat16 support and the `nc_*_bfloat16` functions, with performance charts, see **[bfloat16 in NEP](float16.md)**.
+See **[nxCDF](nxcdf/nxcdf.md)** — selection flags, compatibility modes, supported types, and examples — **[nxCDF Architecture](nxcdf/nxcdf_architecture.md)** — how the UDF dispatch table, per-object state, and hidden attributes work — and **[nxCDF float16 storage](nxcdf/NXCDF_float16.md)** — the `NC_FLOAT16`/`NC_BFLOAT16` user guide with examples and benchmark results. For an overview of bfloat16 support and the `nc_*_bfloat16` functions, with performance charts, see **[bfloat16 in NEP](nxcdf/float16.md)**.
 
 ### Example Programs
 

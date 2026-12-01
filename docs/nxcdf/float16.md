@@ -151,13 +151,13 @@ Each is run with **contiguous** storage and with **deflate1** (shuffle plus defl
 
 ### File size
 
-![File size of each GDAS field in the four main configurations](images/bfloat16_size.png)
+![File size of each GDAS field in the four main configurations](../images/bfloat16_size.png)
 
 **Figure 1.** Size in MB of each 10-copy file, in the four main configurations (float32/bfloat16 x contiguous/deflate1). Contiguous bfloat16 files are 23.6 MB against 47.2 MB for float32 (ratio 2.00), whichever way the data was converted. With deflate1, bfloat16 compresses much better than float32, because rounding to 7 mantissa bits leaves far fewer distinct values: `tmp2m` drops from 858,874 distinct values to 68, and its file from 25.0 MB to 2.0 MB (12.7x smaller); `prate_ave` is 2.5x smaller and `soilw1` 2.8x. `land` has only 3 distinct values, all exact in bfloat16, so both versions compress to under 1 MB (1.17x).
 
 ### Write and read speed
 
-![Write and read speed of each GDAS field in the four main configurations](images/bfloat16_speed.png)
+![Write and read speed of each GDAS field in the four main configurations](../images/bfloat16_speed.png)
 
 **Figure 2.** Write (top) and read (bottom) speed in MB/s of float32 data, in the four main configurations. Write time runs from `nc_create` through `nc_close` and the `fsync()`, including the conversion of each step to bfloat16; read time runs from `nc_open` (with the file out of the page cache) through `nc_close`, including the conversion of each step back to float. Each bar is the fastest of 10 runs. Taller is better.
 
@@ -169,7 +169,7 @@ Each is run with **contiguous** storage and with **deflate1** (shuffle plus defl
 
 The same `NC_BFLOAT16` variable can also be written with `nc_put_vara_float` and read with `nc_get_vara_float`, letting HDF5 do the conversion inside `H5Dwrite`/`H5Dread`. Figure 3 adds those bars to the same chart.
 
-![Write and read speed including the HDF5 conversion path](images/bfloat16_hdf5_speed.png)
+![Write and read speed including the HDF5 conversion path](../images/bfloat16_hdf5_speed.png)
 
 **Figure 3.** The same write (top) and read (bottom) speeds with the bfloat16 (HDF5) configurations added.
 
@@ -180,7 +180,7 @@ The same `NC_BFLOAT16` variable can also be written with `nc_put_vara_float` and
 
 A second benchmark, `examples/nxcdf/bfloat16_io_perf.c`, measures pure I/O with no conversion at all. It uses `test/data/NXCDF/gdas_sfc_sample_bfloat16.nc`, a bfloat16 copy of the GDAS sample made by `make_bfloat16_sample` (the values come from `nc_get_var_bfloat16` on the source `NC_FLOAT` variables; `time` is a fixed dimension of length 1, and the data variables carry no `_FillValue`/`missing_value`, so fill points hold the bfloat16 rounding of 9.99e+20). The benchmark checks that the sample's bits are exactly `float_to_bfloat16()` of the float sample, then times writing and reading 10 copies of the float32 data and of the bfloat16 bits in the four configurations, disk-bound as above.
 
-![Write and read speed for data already in bfloat16](images/bfloat16_io.png)
+![Write and read speed for data already in bfloat16](../images/bfloat16_io.png)
 
 **Figure 4.** Pure I/O write (top) and read (bottom) speed in MB/s of float32 data, with each field held as float32 or as bfloat16 bits, in each configuration. Speedups are the float32 time of the same storage configuration divided by the bfloat16 time.
 

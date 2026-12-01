@@ -42,7 +42,7 @@ consumer in normal nxCDF CI; retain C sanitizer coverage and warning-free docs.
 Spack reuses existing variants with version-gated dependencies/install checks;
 conda disables nxCDF and is unchanged. Reference wrappers and broader
 enhanced-type value interfaces are deferred beyond v4.3.0, explicitly narrowing
-the original same-release parity goal. See [Fortran binding](nxcdf_fortran.md).
+the original same-release parity goal. See [Fortran binding](nxcdf/nxcdf_fortran.md).
 
 ## nxCDF internal conversion requirement
 
@@ -75,7 +75,7 @@ data/conversion and session-cache operations. `nc_swmr_flush(int ncid)`, active
 atomic-record, rollback or power-loss durability promise. Separate-process
 raw-HDF5-reader tests run in existing normal/sanitizer/coverage full suites.
 No build-option, dependency or package-layout change. See
-[nxCDF](nxcdf.md).
+[nxCDF](nxcdf/nxcdf.md).
 
 ## nxCDF SWMR reader requirements (v4.3.0 Sprint 1V5)
 
@@ -113,7 +113,7 @@ the target file open internally, so a plain `nc_open` on it may fail until
 package-layout change. Out of scope: read-only targets, relative/portable
 filenames and relocation, legacy reference datatypes, nested references,
 irregular selections, and parallel/SWMR/Fortran reference access. See
-[references](refs.md).
+[references](nxcdf/refs.md).
 
 ## nxCDF remote reference requirements (v4.3.0 Sprint 1V7)
 
@@ -142,7 +142,7 @@ with `NC_HAS_DAP2`, `NC_HAS_DAP4` or `NC_HAS_BYTERANGE`), emits
 storage and `NC_ENOTBUILT` paths; live URLs only via the
 `NEP_REMOTE_TEST_URL`/`NEP_REMOTE_TEST_PATH` environment variables,
 never in CI. Spack gains a `+remoterefs` variant gated `@4.3.0:` with
-`depends_on("netcdf-c+dap")`. See [references](refs.md).
+`depends_on("netcdf-c+dap")`. See [references](nxcdf/refs.md).
 
 ## 2. Core Architecture
 

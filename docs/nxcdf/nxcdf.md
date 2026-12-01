@@ -512,6 +512,7 @@ remote-capable NetCDF-C; otherwise the functions return
 
 - [nxCDF Architecture](nxcdf_architecture.md) — dispatch table, per-object state, hidden attributes, and the metadata lifecycle.
 - [nxCDF Renames](nxcdf_renames.md) — rename semantics, cases broken upstream that nxCDF fixes, and the remaining gaps.
+- Fun tutorials (one per feature, paired with a `fun_*.c` example): [16-bit floats](fun_float16.md), [renames](fun_renames.md), [SWMR](fun_swmr.md), [HDF5 references](fun_refs.md), [remote references](fun_remote_refs.md), [complex types](fun_complex.md).
 - `docs/plan/NXCDF_plan.md` — full architecture, compatibility contract, and type mapping.
 - `docs/roadmap.md` — detailed v4.0.0 implementation sprints and acceptance criteria.
 - NetCDF-C UDF documentation: https://docs.unidata.ucar.edu/netcdf/NUG/user_defined_formats.html

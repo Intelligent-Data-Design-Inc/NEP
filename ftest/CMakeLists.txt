@@ -20,10 +20,20 @@ if(TARGET nepnxcdff)
     set(_binding_dependency_dirs "${NEP_HDF5_LIBRARY_DIR};${NETCDF_LIBRARY_DIRS};${NetCDF_Fortran_LIBRARY_DIRS}")
     list(REMOVE_DUPLICATES _binding_dependency_dirs)
     string(REPLACE ";" ":" _binding_dependency_path "${_binding_dependency_dirs}")
+    # check_nxcdf_install.cmake turns these prefixes into PKG_CONFIG_PATH
+    # entries, so include the prefixes of the dependency libdirs we
+    # actually found - not just CMAKE_PREFIX_PATH, which may be empty
+    # when dependencies were located through pkg-config alone.
+    set(_binding_dependency_prefixes "${CMAKE_PREFIX_PATH}")
+    foreach(_libdir IN LISTS _binding_dependency_dirs)
+        get_filename_component(_prefix "${_libdir}" DIRECTORY)
+        list(APPEND _binding_dependency_prefixes "${_prefix}")
+    endforeach()
+    list(REMOVE_DUPLICATES _binding_dependency_prefixes)
     add_test(NAME ftst_nxcdf_installed COMMAND ${CMAKE_COMMAND}
         "-DBINARY=${CMAKE_BINARY_DIR}" "-DSOURCE=${CMAKE_SOURCE_DIR}"
         "-DLIBDIR=${CMAKE_INSTALL_LIBDIR}" "-DINCLUDEDIR=${CMAKE_INSTALL_INCLUDEDIR}"
-        "-DFC=${CMAKE_Fortran_COMPILER}" "-DDEPENDENCY_PREFIXES=${CMAKE_PREFIX_PATH}"
+        "-DFC=${CMAKE_Fortran_COMPILER}" "-DDEPENDENCY_PREFIXES=${_binding_dependency_prefixes}"
         "-DDEPENDENCY_LIBS=${_binding_dependency_path}"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/check_nxcdf_install.cmake")
     set_tests_properties(ftst_nxcdf_installed PROPERTIES LABELS nxcdf_fortran RUN_SERIAL TRUE)

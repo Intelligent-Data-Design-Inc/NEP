@@ -195,7 +195,7 @@ check_memtype(nc_type xtype, nc_type memtype)
 
     /* float16 and bfloat16 widen exactly into float and double, and
      * the internal engine's conversion back is round-to-nearest-even
-     * (documented in NXCDF_float16.md). */
+     * (documented in docs/nxcdf/NXCDF_float16.md). */
     if ((xtype == NC_FLOAT16 || xtype == NC_BFLOAT16) &&
         (memtype == NC_FLOAT || memtype == NC_DOUBLE))
         return NC_NOERR;

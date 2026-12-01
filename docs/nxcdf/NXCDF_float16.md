@@ -219,11 +219,11 @@ Measured on the machine recorded in `examples/nxcdf/reference_machine.txt`; the 
 | `soilw1` | 47192259 | 23599299 | 23599299 | 8538049 | 3021869 | 3021879 | 0.00388914 | 0.00388914 |
 | `land` | 47192259 | 23599299 | 23599299 | 758369 | 646119 | 646119 | 0 | 0 |
 
-![nxCDF file size: float32 vs bfloat16 (4 configurations)](images/bfloat16_size.png)
+![nxCDF file size: float32 vs bfloat16 (4 configurations)](../images/bfloat16_size.png)
 
-![nxCDF disk write/read throughput (MB/s of float32 data): float32 vs bfloat16 (4 configurations)](images/bfloat16_speed.png)
+![nxCDF disk write/read throughput (MB/s of float32 data): float32 vs bfloat16 (4 configurations)](../images/bfloat16_speed.png)
 
-![bfloat16 conversion: NEP vs HDF5, disk write/read throughput (all 6 configurations)](images/bfloat16_hdf5_speed.png)
+![bfloat16 conversion: NEP vs HDF5, disk write/read throughput (all 6 configurations)](../images/bfloat16_hdf5_speed.png)
 
 What the numbers show:
 
@@ -297,11 +297,11 @@ Measured on the machine recorded in `examples/nxcdf/reference_machine.txt`; the 
 
 *`prate_ave`'s maximum relative error of 1 comes from values below binary16's smallest normal that round to a subnormal or zero; its maximum absolute error is only 3.4e-06 kg/m**2/s.
 
-![nxCDF file size: float32 vs float16 (4 configurations)](images/float16_size.png)
+![nxCDF file size: float32 vs float16 (4 configurations)](../images/float16_size.png)
 
-![nxCDF disk write/read throughput (MB/s of float32 data): float32 vs float16 (4 configurations)](images/float16_speed.png)
+![nxCDF disk write/read throughput (MB/s of float32 data): float32 vs float16 (4 configurations)](../images/float16_speed.png)
 
-![float16 conversion: user code vs internal engine, disk write/read throughput (all 6 configurations)](images/float16_typed_speed.png)
+![float16 conversion: user code vs internal engine, disk write/read throughput (all 6 configurations)](../images/float16_typed_speed.png)
 
 What the numbers show:
 
@@ -314,7 +314,7 @@ What the numbers show:
 
 `float16_io_perf.c` times pure I/O with no conversion, using the committed float16 copy of the GDAS sample `test/data/NXCDF/gdas_sfc_sample_float16.nc` (see `test/data/NXCDF/README.md`). It checks that the sample's stored bits are exactly `float_to_float16()` of the float sample, then writes and reads 10 copies of each field as float32 and as float16 bits, contiguous and deflate1, 10 repetitions each, minimum kept. Results are in `examples/nxcdf/reference_float16_io_results.csv`:
 
-![nxCDF disk write/read throughput (MB/s of float32 data): float32 vs data already in float16](images/float16_io.png)
+![nxCDF disk write/read throughput (MB/s of float32 data): float32 vs data already in float16](../images/float16_io.png)
 
 - Contiguous reads are 1.88-1.94x faster for float16 (984-1031 MB/s of float32 data against 508-531 MB/s), the same disk-bound 2x ceiling as bfloat16.
 - Contiguous writes are 1.8-2.9x faster (604-784 against 269-418 MB/s).

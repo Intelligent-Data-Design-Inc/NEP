@@ -1,7 +1,7 @@
 # CMakeLists.txt for nxCDF examples
 # Edward Hartnett, Intelligent Data Design, Inc.
 
-foreach(_target bfloat16 bfloat16_perf bfloat16_io_perf make_bfloat16_sample float16 float16_perf float16_io_perf make_float16_sample fun_float16 fun_renames conversion_perf external_refs remote_refs)
+foreach(_target bfloat16 bfloat16_perf bfloat16_io_perf make_bfloat16_sample float16 float16_perf float16_io_perf make_float16_sample fun_float16 fun_renames fun_swmr_writer fun_swmr_reader fun_refs fun_remote_refs fun_complex conversion_perf external_refs remote_refs)
     add_executable(${_target} ${_target}.c)
     target_include_directories(${_target} PRIVATE ${CMAKE_SOURCE_DIR}/include ${CMAKE_BINARY_DIR}/include ${CMAKE_SOURCE_DIR}/examples ${NETCDF_INCLUDE_DIRS})
     target_link_libraries(${_target} PRIVATE nep ${NETCDF_LIBRARIES} m)
@@ -11,6 +11,17 @@ endforeach()
 target_include_directories(conversion_perf PRIVATE ${CMAKE_SOURCE_DIR}/src/nxcdf ${CMAKE_BINARY_DIR} ${HDF5_INCLUDE_DIRS})
 target_link_libraries(external_refs PRIVATE ncnxcdf ${NEP_HDF5_LIBRARIES})
 target_link_libraries(remote_refs PRIVATE ncnxcdf ${NEP_HDF5_LIBRARIES})
+target_link_libraries(fun_swmr_writer PRIVATE ncnxcdf ${NEP_HDF5_LIBRARIES})
+target_link_libraries(fun_swmr_reader PRIVATE ncnxcdf ${NEP_HDF5_LIBRARIES})
+target_link_libraries(fun_refs PRIVATE ncnxcdf ${NEP_HDF5_LIBRARIES})
+target_link_libraries(fun_remote_refs PRIVATE ncnxcdf ${NEP_HDF5_LIBRARIES})
+
+# Fortran mirror of the small-float fun example, when the nxCDF
+# Fortran module is built.
+if(TARGET nepnxcdff)
+    add_executable(fun_float16_f90 fun_float16.F90)
+    target_link_libraries(fun_float16_f90 PRIVATE nepnxcdff)
+endif()
 
 # Parallel benchmark: needs MPI and the nxCDF parallel build.
 if(NEP_ENABLE_NXCDF_PARALLEL)
@@ -22,6 +33,23 @@ if(NEP_ENABLE_NXCDF_PARALLEL)
 endif()
 
 if(BUILD_TESTING)
+    set(_fun_env "NCRCENV_RC=${CMAKE_BINARY_DIR}/.ncrc;NETCDF_RC=${CMAKE_BINARY_DIR};LD_LIBRARY_PATH=${_nep_test_ld_path}:$ENV{LD_LIBRARY_PATH}")
+    foreach(_fun fun_float16 fun_renames fun_complex fun_refs fun_remote_refs)
+        add_test(NAME nxcdf_${_fun} COMMAND ${_fun} WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+        set_tests_properties(nxcdf_${_fun} PROPERTIES ENVIRONMENT "${_fun_env}" LABELS nxcdf)
+    endforeach()
+    set_tests_properties(nxcdf_fun_refs nxcdf_fun_remote_refs PROPERTIES LABELS "nxcdf;nxcdf_ref")
+
+    # SWMR needs the reader and writer alive at once; a small driver
+    # script launches both and waits for them.
+    add_test(NAME nxcdf_fun_swmr COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/fun_swmr.sh ${CMAKE_CURRENT_BINARY_DIR} WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    set_tests_properties(nxcdf_fun_swmr PROPERTIES ENVIRONMENT "${_fun_env}" LABELS "nxcdf;nxcdf_swmr" TIMEOUT 60)
+
+    if(TARGET fun_float16_f90)
+        add_test(NAME nxcdf_fun_float16_f90 COMMAND fun_float16_f90 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+        set_tests_properties(nxcdf_fun_float16_f90 PROPERTIES ENVIRONMENT "${_fun_env}" LABELS "nxcdf;nxcdf_fortran")
+    endif()
+
     add_test(NAME nxcdf_external_refs COMMAND external_refs WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
     set_tests_properties(nxcdf_external_refs PROPERTIES
         ENVIRONMENT "NCRCENV_RC=${CMAKE_BINARY_DIR}/.ncrc;NETCDF_RC=${CMAKE_BINARY_DIR};LD_LIBRARY_PATH=${_nep_test_ld_path}:$ENV{LD_LIBRARY_PATH}"
