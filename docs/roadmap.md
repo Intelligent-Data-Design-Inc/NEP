@@ -35,7 +35,10 @@
 
 ### V4.4.0 - Astromonical Formats for NEP
 
-#### Sprint 1 - VOTable, Parquet / VOParquet
+#### Sprint 1 - Fortran Examples of Format Access
+- How about some fortran examples opening and reading data from each of the formats supported by NEP.
+
+#### Sprint 2 - VOTable, Parquet / VOParquet
 - Implement support for VOTable format
 - Implement support for Parquet format
 - Implement support for VOParquet format

@@ -14,13 +14,21 @@ NxCDF, included with NEP, is a backward-compatible, interoperable, drop-in repla
 
 [Fortran bindings](docs/nxcdf_fortran.md): 
 
-# NetCDF Companion Book
+# NetCDF Book
 
 <a href="https://www.amazon.com/NetCDF-Developers-Handbook-Authoritative-High-Performance/dp/B0H7Q49MPS/">
   <img src="docs/images/netcdf_developers_handbook_second_edition.png" alt="Cover of The NetCDF Developer's Handbook, Second Edition" width="240">
 </a>
 
-[*The NetCDF Developer's Handbook: The Authoritative Guide to Writing High-Performance Programs for Scientific Data Management, Second Edition*](https://www.amazon.com/NetCDF-Developers-Handbook-Authoritative-High-Performance/dp/B0H7Q49MPS/) provides practical guidance and complete examples for NetCDF programming in C and Fortran. The NEP is also included in this book.
+[*The NetCDF Developer's Handbook: The Authoritative Guide to Writing High-Performance Programs for Scientific Data Management, Second Edition*](https://www.amazon.com/NetCDF-Developers-Handbook-Authoritative-High-Performance/dp/B0H7Q49MPS/) provides practical guidance and complete examples for NetCDF/NEP programming in C and Fortran.
+
+## Satellite Data Book
+
+<a href="https://www.amazon.com/Earth-Observation-Practice-Mission-Mission/dp/B0HJRZ9F7L/">
+  <img src="docs/images/EO_in_practice_cover.png" alt="Cover of Earth Observation in Practice" width="240">
+</a>
+
+The companion book, [*Earth Observation in Practice: A Mission-by-Mission Guide to Reading Satellite Data with NetCDF and Python*](https://www.amazon.com/Earth-Observation-Practice-Mission-Mission/dp/B0HJRZ9F7L/), provides additional background and worked examples. These external resources are informational and are not build-time, run-time, test-time, or packaging dependencies of NEP.
 
 ---
 
@@ -104,14 +112,6 @@ selected at run time with `NC_NXCDF`).
 See [docs/nxcdf.md](docs/nxcdf.md) for the full backend reference
 and [docs/nxcdf_architecture.md](docs/nxcdf_architecture.md) for
 how it works internally.
-
-# Companion Book
-
-<a href="https://www.amazon.com/Earth-Observation-Practice-Mission-Mission/dp/B0HJRZ9F7L/">
-  <img src="docs/images/EO_in_practice_cover.png" alt="Cover of Earth Observation in Practice" width="240">
-</a>
-
-The companion book, [*Earth Observation in Practice: A Mission-by-Mission Guide to Reading Satellite Data with NetCDF and Python*](https://www.amazon.com/Earth-Observation-Practice-Mission-Mission/dp/B0HJRZ9F7L/), provides additional background and worked examples. These external resources are informational and are not build-time, run-time, test-time, or packaging dependencies of NEP.
 
 ---
 

@@ -1,67 +1,29 @@
 # The NetCDF Expansion Pack (NEP) - Extending the Capabilities of NetCDF
 
 Edward Hartnett, Intelligent Data Design, Inc.
-2026-07-17
-
-*Historical v2.7.1 abstract. From v4.2.0 onward, LZ4/BZIP2 filters and
-wrappers are distributed by [nep-compress](https://github.com/captainkirk99/nep-compress),
-and NEP uses CMake as its only build system. The text below describes the
-earlier combined package.*
+2026-12-01
 
 # Abstract
 
-The NetCDF Expansion Pack (NEP) extends the netCDF scientific-data library with additional lossless compression filters, read-only User Defined Format (UDF) handlers for common scientific binary formats, and comprehensive examples of advanced netCDF programming in C and Fortran. NEP uses two existing extension points in netCDF-C: HDF5 filter plugins for per-variable compression, and the NC_Dispatch layer for format-specific readers. The package adds LZ4 compression for speed-critical workflows and BZIP2 compression for archival storage; both are exposed through the standard `nc_def_var_*` API and loaded transparently by HDF5 at runtime. For multi-format access, NEP registers UDF dispatch tables that map GeoTIFF, GRIB2, FITS, NASA CDF, and NASA/ESA PDS4 files into the netCDF in-memory model. Existing netCDF applications can open these files with `nc_open()` and read them with `nc_get_vara()` without modification or recompilation. Native metadata are translated to netCDF attributes, preferably following the CF convention. NEP builds with CMake or Autotools, installs through Spack or Conda, and is released as open source.
+The NetCDF Expansion Pack (NEP) extends the netCDF scientific-data library with read-only User Defined Format (UDF) handlers for common scientific binary formats, and nxCDF, an interoperable, drop-in replacement for NetCDF-4, with additional features. NEP registers UDF dispatch tables through the NC_Dispatch extension layer in the netCDF C library, mapping GeoTIFF, GRIB2, FITS, NASA CDF, NASA/ESA PDS4, DICOM, PDB, and PDBx/mmCIF files into the netCDF in-memory model. Existing netCDF applications can open these files with `nc_open()` and read them with `nc_get_vara()` without modification: netcdf-c selects the dispatch table from the file's magic number, or the application can select it directly with a mode flag passed to `nc_open()`/`nc_create()`, as with nxCDF, which has no magic number of its own. Native metadata are translated to netCDF attributes, preferably following the CF convention. The same dispatch layer carries nxCDF, which coexists with the built-in NetCDF-4 implementation while adding half-precision and sub-byte floats, complex numbers, HDF5 object/region/attribute references (including references into external files), remote-data references to OPeNDAP and NCZarr datasets, SWMR streaming, correct coordinate dimension and variable renames, and MPI-IO parallel access. A compatibility mode produces files readable by unmodified NetCDF. NEP builds with CMake, installs through Spack or Conda, and is released as open source.
 
 # Introduction
 
 The netCDF C library (netcdf-c) has become the basis for many scientific and operational workflows. The netcdf-c library is maintained at NSF Unidata/UCAR and is free and open source.
 
-The NetCDF Expansion Pack (NEP) expands the capabilities of the netCDF C library by adding:
-* compression filters LZ4 and BZIP2.
-* format readers for GeoTIFF, GRIB2, FITS, NASA CDF, and NASA/ESA PDS4 files
-* a complete set of netCDF C/Fortran example programs, demonstrating netCDF features like remote access, compression with quantization, and ncZarr cloud access.
+The netCDF C library can read and write several different binary formats, including CDF-1, CDF2, and CDF-5 (all based on the original netCDF binary format), HDF5, etc. Internally, the netCDF library uses a dispatch layer to allow the same netCDF API to work with various binary backend files. 
+
+This capability can be expanded by the user with User Defined Formats (UDF). By providing the functions which meet the needs of the netCDF API, users can cause netCDF to read/write any binary format, as long as it can be mapped to the netCDF data model.
+
+The NetCDF Expansion Pack (NEP) uses the UDF feature to expand the capabilities of the netCDF C library by adding:
+* format readers for GeoTIFF, GRIB2, FITS, NASA CDF, NASA/ESA PDS4, DICOM, PDB, and PDBx/mmCIF files.
+* nxCDF, a clean-room rewrite of NetCDF-4/HDF5 backend, with additional numeric types, HDF5 references, remote-data references, SWMR streaming, and MPI-IO parallel access.
 
 The NEP is free and open source, maintained by the author at Intelligent Data Design, Inc.
 
-The current version of the NetCDF Expansion Pack is 2.7.1 (July, 2026). It requires the most recently released netcdf-c (4.10.1) and any recent netcdf-fortran.
+The current version of the NetCDF Expansion Pack is 4.3.0 (December, 2026). It requires the most recently released netcdf-c (4.10.1) and, for nxCDF, HDF5 2.1.1 or newer. The LZ4/BZIP2 compression filters formerly distributed with NEP moved to [nep-compress](https://github.com/captainkirk99/nep-compress) in v4.2.0.
 
-The NEP supports CMake and autotools builds, and provides Spack and Conda builds for user convenience. Complete and up-to-date instructions for building from source can be found in the README.
-
-# Compression
-
-The high data volumes of modern instruments and models present an ever-increasing challenge for researchers.
-
-Recent improvements to compression in the netcdf-c library include support for Zstandard, and lossy compression with the quantize feature. The NEP provides two additional lossless HDF5 filter plugins: LZ4 and BZIP2. Both are exposed through a standard `nc_def_var_*` API and require chunked variables; HDF5 loads them automatically when `HDF5_PLUGIN_PATH` points to the NEP plugin directory.
-
-## LZ4 - Faster than Zstd
-
-LZ4 is a lossless compression algorithm from the LZ77 family that trades maximum compression ratio for very high throughput. NEP exposes it via `nc_def_var_lz4(ncid, varid, level)` and `nc_inq_var_lz4()`, with Fortran equivalents `nf90_def_var_lz4` and `nf90_inq_var_lz4`. Levels range from 1 to 9, with level 1 fastest and level 9 most compact.
-
-For best results on multi-byte data, the shuffle filter should be enabled separately with `nc_def_var_deflate(ncid, varid, 1, 0, 0)` before calling `nc_def_var_lz4()`. This reorders bytes so that the most-significant bytes of adjacent values are compressed together, typically improving the compression ratio for slowly varying floating-point data.
-
-k
-
-## BZIP2 - Slow but Compressive
-
-BZIP2 uses the Burrows-Wheeler block-sorting algorithm to achieve higher compression ratios than LZ4, Zstandard, or ZLIB, but at the cost of much lower compression speed. NEP exposes it via `nc_def_var_bzip2(ncid, varid, level)` and `nc_inq_var_bzip2()`, with Fortran equivalents `nf90_def_var_bzip2` and `nf90_inq_var_bzip2`. Levels range from 1 to 9 and control the block size; decompression speed is largely independent of the level.
-
-As with LZ4, the shuffle filter is enabled separately before calling `nc_def_var_bzip2()`. BZIP2 is most useful for long-term archives or data that are written once and read rarely, where storage size matters more than access speed.
-
-## Compression Performance
-
-The following table compares write time, read time, file size, and compression ratio on a 150 MB NetCDF-4 float dataset.
-
-| Method | Write Time (s) | File Size (MB) | Read Time (s) | Compression Ratio | Write Speed | Read Speed |
-|---|---|---|---|---|---|---|
-| none | 0.27 | 150.01 | 0.14 | 1.0× | 1.0× | 1.0× |
-| lz4 | 0.34 | 68.95 | 0.16 | 2.2× | 0.79× | 0.88× |
-| zstd | 0.66 | 34.94 | 0.26 | 4.3× | 0.41× | 0.54× |
-| zlib | 1.83 | 41.78 | 0.59 | 3.6× | 0.15× | 0.24× |
-| bzip2 | 22.14 | 22.39 | 5.90 | 6.7× | 0.01× | 0.02× |
-
-LZ4 adds minimal overhead while roughly halving file size; Zstandard (now in netCDF-C) offers a strong ratio-speed balance; BZIP2 yields the highest compression ratio but is an order of magnitude slower and is therefore best suited to archival use.
-
-![Compression performance comparison for LZ4, Zstandard, zlib, and BZIP2 on a 150 MB float dataset](images/compression_performance_fast.svg)
+The NEP uses CMake as its only build system, and provides Spack and Conda builds for user convenience. Complete and up-to-date instructions for building from source can be found in the README.
 
 # Reading Other Formats with Existing NetCDF Applications
 
@@ -74,7 +36,7 @@ The netcdf-c library supports several binary formats:
 
 All of these binary formats are read and written with the same simple C API (with Fortran wrappers). This is accomplished with a C struct holding pointers to functions - each binary format gets its own set of function pointers for each critical netCDF function. This is known as the dispatch layer in NetCDF documentation.
 
-The dispatch layer is exposed to advanced users with the nc_def_user_format() function, which can be used to add a new binary format to those already known to netCDF.
+The dispatch layer is exposed to users with the nc_def_user_format() function, which can be used to add a new binary format to those already known to netCDF.
 
 The NetCDF Expansion Pack uses this feature to provide netCDF readers for several additional common formats. With these readers, files of the specified format appear to be netCDF files, to all netCDF codes and applications. (No code changes, not even relinking required).
 
@@ -82,11 +44,13 @@ In all cases the native metadata is converted to netCDF attributes, preferably a
 
 ## Using the netcdf-c Dispatch Layer
 
-The dispatch layer is built around an `NC_Dispatch` structure that holds one function pointer for each netCDF API entry point. When `nc_open()` reads a file, netCDF-C compares the file's leading bytes against the magic numbers registered for each UDF slot and then uses the matching dispatch table for all subsequent calls. Functions that are meaningful for the format are implemented—open, close, variable inquiry, `nc_get_vara`, attribute inquiry, and dimension inquiry—while operations that do not make sense are replaced by stub functions such as `NC_RO_def_var` or `NC_RO_put_att`, which return an error because NEP's handlers are read-only.
+The dispatch layer is built around an `NC_Dispatch` structure that holds one function pointer for each netCDF API entry point. When `nc_open()` reads a file, netcdf-c selects the dispatch table in one of two ways: by comparing the file's leading bytes against the magic numbers registered for each UDF slot, or by honoring a format mode flag the application passes to `nc_open()` or `nc_create()`. The mode-flag path is what makes nxCDF usable — NxCDF files carry the HDF5 magic number, which belongs to the built-in NetCDF-4 backend, so applications select the backend explicitly with `NC_NXCDF`. The chosen dispatch table is then used for all subsequent calls. Functions that are meaningful for the format are implemented—open, close, variable inquiry, `nc_get_vara`, attribute inquiry, and dimension inquiry—while operations that do not make sense are replaced by stub functions such as `NC_RO_def_var` or `NC_RO_put_att`, which return an error because NEP's handlers are read-only.
 
-![NetCDF-C library architecture showing the dispatch layer, NEP UDF handlers for GeoTIFF/GRIB2/FITS/CDF/PDS4, and HDF5 filter plugins for LZ4/BZIP2 compression](images/netcdf_c_library_architecture_expanded.png)
+![netcdf-c library architecture showing the dispatch layer, the nxCDF NetCDF-4/HDF5 backend, and NEP UDF handlers for GeoTIFF/GRIB2/FITS/CDF/PDS4](images/netcdf_c_library_architecture_expanded.png)
 
-**Figure 1.** Architecture of the NetCDF-C library with NEP extensions. The `NC_Dispatch` layer routes API calls to either the native netCDF-4/HDF5 backend or to NEP read-only UDF handlers for GeoTIFF, GRIB2, FITS, NASA CDF, and PDS4. NEP compression filters LZ4 and BZIP2 are loaded as HDF5 filter plugins and applied per variable.
+**Figure 1.** Architecture of the netcdf-c library with NEP extensions. The `NC_Dispatch` layer routes API calls to the native netCDF-4/HDF5 backend, to NEP's nxCDF backend (UDF slot 9), or to NEP read-only UDF handlers for GeoTIFF, GRIB2, FITS, NASA CDF, and PDS4.
+
+Dispatch layers can be read/write, or read-only. Dummy functions like NC_RO_create() are provided by the library to be used in these cases, these functions will simply return an error.
 
 A NEP handler registers itself by filling an `NC_Dispatch` table and calling `nc_def_user_format()`. For example, the NASA CDF handler contains:
 
@@ -121,9 +85,9 @@ Once `NC_CDF_initialize()` (or the equivalent `.ncrc` autoload entry) has run, a
 
 ## Initialization File .ncrc
 
-NetCDF-C supports a run-time configuration file named `.ncrc` that can set defaults and register User Defined Format (UDF) handlers automatically. When `nc_open()` encounters a file whose magic number matches a UDF entry, netCDF-C loads the specified shared library and calls the registered initializer, then dispatches the file to that handler.
+The netcdf-c library supports a run-time configuration file named `.ncrc` that can set defaults and register User Defined Format (UDF) handlers automatically. When `nc_open()` encounters a file whose magic number matches a UDF entry, netcdf-c loads the specified shared library and calls the registered initializer, then dispatches the file to that handler. Handlers selected by a mode flag rather than by magic number — such as nxCDF — are loaded the same way when their library and initializer are registered.
 
-The `.ncrc` file is searched for in the user's home directory (`~/.ncrc`) or in the directory pointed to by the `NETCDF_RC` environment variable. `NETCDF_RC` must be set to a directory containing the `.ncrc` file, not to the file itself. NEP's build systems generate a `.ncrc` in the build tree with the library paths needed for each enabled UDF handler; the Autotools build also generates `.ncrc-install` with install-path library locations.
+The `.ncrc` file is searched for in the user's home directory (`~/.ncrc`) or in the directory pointed to by the `NETCDF_RC` environment variable. `NETCDF_RC` must be set to a directory containing the `.ncrc` file, not to the file itself. NEP's CMake build generates a `.ncrc` in the build tree with the library paths needed for each enabled UDF handler.
 
 Each UDF handler is registered in `.ncrc` with three entries per slot: `NETCDF.UDFx.MAGIC`, `NETCDF.UDFx.LIBRARY`, and `NETCDF.UDFx.INIT`, where `x` is the UDF slot number and `INIT` names the handler's initialize function (for example, `NC_GRIB2_initialize`). 
 
@@ -157,7 +121,7 @@ NETCDF.UDF5.INIT=NC_PDS4_initialize
 NETCDF.UDF5.MAGIC=<?xml
 ```
 
-With this file in place and `NETCDF_RC=/home/ed` exported, `nc_open()` will autoload the appropriate handler based on the file's leading magic bytes.
+With this file in place and `NETCDF_RC=/home/ed` exported, `nc_open()` will autoload the appropriate handler based on the file's leading magic bytes. The NxCDF backend occupies UDF slot 9; its `.ncrc` entry loads the library and calls `NC_NXCDF_initialize()`, but because the HDF5 magic number belongs to the built-in backend, nxCDF is always selected explicitly with `NC_NXCDF` rather than by autoload.
 
 ## GRIB2
 
@@ -320,6 +284,8 @@ variables:
 
 ## GeoTIFF
 
+GeoTIFF is the standard format for georeferenced raster imagery: an ordinary TIFF (or BigTIFF) file whose metadata tags embed map projections, coordinate reference systems, and geolocation transforms. It is widely used in remote sensing, GIS, and Earth observation — satellite imagery, digital elevation models, and land-surface products are commonly distributed as GeoTIFFs by USGS, ESA, NASA, and commercial imagery providers.
+
 The GeoTIFF UDF handler reads standard TIFF and BigTIFF files through libgeotiff and libtiff. Image bands, rows, and columns map to netCDF dimensions; raster data are exposed as netCDF variables. Georeferencing information is converted to CF-1.8 `grid_mapping` attributes. The handler is read-only.
 
 A single-band raster maps to a 2D netCDF variable `[y, x]`, while a multi-band raster maps to a 3D variable `[band, y, x]`. Coordinate variables are built from the GeoTransform tags: geographic CRS files get `lon[x]` and `lat[y]`, and projected CRS files get `x[x]` and `y[y]`. For pixel-as-area rasters, bounds variables are also created.
@@ -327,6 +293,8 @@ A single-band raster maps to a 2D netCDF variable `[y, x]`, while a multi-band r
 The CF-1.8 `crs` grid-mapping variable stores projection parameters such as `grid_mapping_name`, `semi_major_axis`, and `inverse_flattening`. The data variable carries `grid_mapping` and `coordinates` attributes linking it to the CRS and coordinate variables. If the GeoTIFF lacks usable CRS tags, the raster data remain accessible without a `crs` variable.
 
 ## NASA CDF
+
+NASA CDF (Common Data Format, not to be confused with the netCDF classic formats) is a self-describing binary format developed at NASA Goddard Space Flight Center for storing multidimensional instrument data and their metadata. It is used throughout the heliophysics and space-physics community — missions such as THEMIS, MMS, Van Allen Probes, and Parker Solar Probe distribute science data as CDF files through NASA's SPDF archive.
 
 The CDF UDF handler uses the NASA CDF library. CDF zVariables and attributes map to netCDF variables and attributes; `FILLVAL` becomes `_FillValue`. CDF data types are translated to the closest netCDF types. rVariables are not supported; write access is not implemented.
 
@@ -336,6 +304,8 @@ Only zVariables are exposed; rVariables are not supported, and all access is rea
 
 ## FITS
 
+FITS (Flexible Image Transport System) is the standard data format of astronomy, maintained by the IAU FITS Working Group. A FITS file is a sequence of Header Data Units containing images and binary or ASCII tables with keyword metadata. It is used by essentially every astronomical observatory and archive — Hubble, JWST, and ground-based telescopes all distribute data as FITS, and it is also common in solar physics and planetary science.
+
 The FITS UDF handler uses CFITSIO. Each Header Data Unit maps to a netCDF group: the primary HDU to the root group, and extension HDUs to child groups. Images become variables, and table columns become variables named from `TTYPEn`. Header keywords become group-level string attributes, with standard mappings such as `BUNIT` to `units` and `BLANK` to `_FillValue`. Read-only.
 
 The primary HDU image maps to a netCDF variable named `image` in the root group; binary and ASCII table HDUs expose each column as a separate variable named from `TTYPEn`. Table row count becomes the record dimension, and vector columns map to 2D variables. FITS `TUNITn` values become `units` attributes.
@@ -344,7 +314,9 @@ FITS header keywords are preserved as group-level string attributes. Standard ke
 
 ## NASA/ESA PDS4
 
-The PDS4 UDF handler parses XML label files with libxml2 and reads the associated binary or ASCII data files. Array objects become netCDF variables with dimensions from `Axis_Array` elements; tables become variables with a `record` dimension. `Identification_Area` and `Observation_Area` metadata become global attributes. Read-only.
+PDS4 is the current archive format of NASA's Planetary Data System, also used by ESA and other space agencies. Each product consists of an XML label describing the data structures plus one or more binary or ASCII data files. PDS4 is the mandatory format for archiving data from planetary missions — Cassini, MESSENGER, MAVEN, Mars 2020, and New Horizons among them — and for data curated by the PDS's discipline nodes.
+
+The PDS4 UDF handler parses XML label files with libxml2 and reads the associated binary or ASCII data files. Array objects become netCDF variables with dimensions from `Axis_Array` elements; tables become variables with a `record` dimension. `Identification_Area` and `Observation_Area` metadata become global attributes. This is a read-only handler.
 
 Each `File_Area_Observational` in the PDS4 label becomes a netCDF child group named from the data file. Array objects map to netCDF variables with dimensions derived from the label's `Axis_Array` entries; `axis_name` gives the dimension name and `elements` gives its length. Variable types are taken from `Element_Array/data_type`, and `scaling_factor`/`value_offset` are preserved as string attributes when present.
 
@@ -401,55 +373,62 @@ group: thermal_neutron_map.img {
 }
 ```
 
-# NetCDF Example Programs
+# nxCDF - A Clean-Room NetCDF-4/HDF5 Backend
 
-NEP's example programs exercise NEP features: the nxCDF backend, the UDF format readers, and disk-bound performance benchmarks. The generic NetCDF teaching examples (classic netCDF, NetCDF-4, NcZarr, OPeNDAP, parallel I/O, and all Fortran versions) moved to the [NetCDF Developer's Handbook](https://github.com/captainkirk99/NetCDF_Developers_Handbook) repository in v4.3.0, where they are maintained as companion code for *The NetCDF Developer's Handbook: The Authoritative Guide to Writing High-Performance Programs for Scientific Data Management, Second Edition*. All remaining examples build and run as tests.
+New in NEP 4.3.0 is nxCDF, a clean-room rewrite of the NetCDF-4/HDF5 backend. NxCDF is delivered as a NEP UDF slot-9 expansion pack: it plugs into the netcdf-c dispatch layer and coexists with the built-in NetCDF-4 backend, using the familiar NetCDF API while adding capabilities the format has never had. It is not intended to replace netCDF-4, but to interoperate with it - a compatibility mode produces files readable by unmodified netcdf-c, while native mode enables the new nxCDF types and HDF5 features.
 
-## nxCDF Examples
+Because the HDF5 magic number belongs to the built-in backend, nxCDF files are selected explicitly by passing `NC_NXCDF` to `nc_create()`/`nc_open()`:
 
-The nxCDF examples demonstrate the NEP backend's small-float types and conversion paths.
+```c
+nc_create("example.nc", NC_NXCDF | NC_CLOBBER, &ncid);
+```
 
-| Example | C File | Description |
-|---|---|---|
-| Bfloat16 I/O | `bfloat16.c` | Store GDAS temperature data as `NC_BFLOAT16`. |
-| Float16 I/O | `float16.c` | Store GDAS temperature data as `NC_FLOAT16`. |
-| Sample generators | `make_bfloat16_sample.c`, `make_float16_sample.c` | Convert the GDAS sample to small-float files. |
-| Benchmarks | `bfloat16_perf.c`, `bfloat16_io_perf.c`, `float16_perf.c`, `float16_io_perf.c`, `conversion_perf.c` | Size and I/O benchmarks with CSV output. |
+NxCDF requires HDF5 2.1.1 or newer and netcdf-c 4.10.1 or newer. Both the released 10-slot UDF scheme and the pinned 64-slot development revision are supported; nxCDF remains on UDF9 in both. Enable it at configure time with `-DNEP_ENABLE_NXCDF=ON` (add `-DNEP_ENABLE_NXCDF_PARALLEL=ON` for MPI-IO). nxCDF remains optional and under active development.
 
-## UDF Reader Examples
+## New Numeric Types and Conversion
 
-| Example | C File | Description |
-|---|---|---|
-| DICOM | `dicom/dicom_read.c` | Read a DICOM file via the NEP UDF handler. |
-| PDB | `pdb/pdb_read.c` | Read a PDB file via the NEP UDF handler. |
+NxCDF adds half-precision and sub-byte floating point to the netCDF data model:
 
-## Performance Benchmarks
+* `NC_FLOAT16` and `NC_BFLOAT16` provide half-size storage with typed float/double I/O and raw-bit APIs (`nc_*_float16`, `nc_*_bfloat16`) for whole-variable, single-element, hyperslab, and strided access.
+* HDF5 2.x FP8 E4M3/E5M2, FP6 E2M3/E3M2, and FP4 E2M1 types are available through raw-bit I/O for scientific and AI/ML data exchange.
+* Native HDF5 complex types (`NC_COMPLEX`, `NC_DOUBLECOMPLEX`) and 8/16/32/64-bit bitfields are supported.
+* Conversion uses a permanent NEP-owned engine: binary16 and bfloat16 narrowing use round-to-nearest-even, and overflow or nonfinite-to-integer conversions report `NC_ERANGE` without rolling back completed I/O.
 
-Performance examples demonstrate the way the choices in cache, chunking, and compression settings impact data reading and writing. All numbers are disk-bound: write time includes `fsync`, and each read starts with the file dropped from the page cache.
+## HDF5 and Remote References
 
-| Example | C File | Description |
-|---|---|---|
-| Cache Tuning | `cache_tuning.c` | HDF5 chunk cache configuration. |
-| Chunking | `chunking.c` | Chunk shape effects on read patterns. |
-| Chunking Performance | `chunking_performance.c` | Chunking strategies across four layouts. |
-| Deflate | `deflate.c` | zlib levels 0–9 with/without shuffle. |
-| Fill Values | `fill_values.c` | Fill mode ON vs OFF overhead. |
-| Endianness | `endianness.c` | Byte-order performance effects. |
-| Zstandard | `zstandard.c` | Zstandard level sweep. |
-| SZIP | `szip.c` | SZIP coding method sweep. |
+The unified `NC_STD_REF` type maps to HDF5's `H5T_STD_REF` and stores object, region, and attribute references as a first-class netCDF type. The `nc_ref_*` and `nc_deref_*` APIs create, inspect, and resolve references — including targets in external files resolved by object identity through `nc_ref_open_target()`, so datasets can link across file boundaries.
+
+Remote references are `(URL, object path)` string pairs stored inside the netCDF file, pointing into OPeNDAP (DAP2/DAP4) datasets and NCZarr stores on other servers. `nc_ref_open_remote()` resolves them into an ordinary read-only session, so a netCDF file can act as a catalog of remote data without copying it. The resolver is enabled with `NEP_ENABLE_REMOTE_REFS=ON` and uses the DAP/byte-range capabilities of the linked netcdf-c library.
+
+## SWMR Streaming and Parallel I/O
+
+`NC_SWMR_WRITE` and `nc_start_swmr_write()` activate a single-writer/multiple-reader streaming session for live data publication: the writer appends and publishes updates with `nc_swmr_flush()` or `nc_sync()`, while independent readers refresh to see new records without reopening the file.
+
+`nc_create_par()`, `nc_open_par()`, and `nc_var_par_access()` provide MPI-IO parallel access with collective and independent transfers, including collective unlimited-dimension growth and filtered writes. CI covers both Open MPI and MPICH.
+
+## Renames and Enhanced-Model Support
+
+NxCDF implements correctly working coordinate dimension and variable renames: `nc_rename_dim()` and `nc_rename_var()` preserve data and dimension relationships, and populated group renaming preserves IDs, descendants, and dimension links. Groups, compound, enum, opaque and variable-length types, strings, generic HDF5 filter plugins via `nc_def_var_filter()`, and quantization are supported.
+
+## Fortran Binding
+
+With nxCDF and Fortran enabled, the installed `nep_nxcdf` module provides initialization, mode/type constants, and binary16/bfloat16 bit-buffer I/O (`nf90_get_var_float16`, `nf90_put_var_float16`, `nf90_get_var_bfloat16`, `nf90_put_var_bfloat16`) for scalars through rank 7. The binding requires NetCDF-Fortran 4.6.2 or newer built against the same C/HDF5 stack.
+
+## Compression Filters
+
+NEP 4.3.0 no longer distributes compression filters. The LZ4 and BZIP2 HDF5 filter plugins and their `nc_def_var_lz4`/`nc_def_var_bzip2` wrappers moved to the separate [nep-compress](https://github.com/captainkirk99/nep-compress) package in v4.2.0. Generic HDF5 filters — including szip and external bzip2/zstd plugins — work in nxCDF through `nc_def_var_filter()` and the filter inquiry APIs; plugins are discovered through `HDF5_PLUGIN_PATH`.
 
 # Summary
 
 NEP extends netCDF-4 with:
-* High-speed and high-ratio compression filters
 * Transparent read access to major scientific data formats (without requiring changes to existing netCDF applications)
-* Example programs exercising NEP features (nxCDF, UDF readers, disk-bound benchmarks); generic netCDF teaching examples live in the NetCDF Developer's Handbook repository.
+* nxCDF, a clean-room NetCDF-4/HDF5 backend adding small-float and complex types, HDF5 and remote references, SWMR streaming, working renames, and MPI-IO parallel access
 
 # References
 
 - Hartnett, E. *The NetCDF Developer's Handbook: The Authoritative Guide to Writing High-Performance Programs for Scientific Data Management, Second Edition*. Intelligent Data Design, 2026. https://www.amazon.com/dp/B0H7Q1Z75L
 - NEP: NetCDF Expansion Pack. GitHub repository. https://github.com/Intelligent-Data-Design-Inc/NEP
-- Unidata/UCAR. *NetCDF-C*. https://www.unidata.ucar.edu/software/netcdf/
+- Unidata/UCAR. *netcdf-c*. https://www.unidata.ucar.edu/software/netcdf/
 - Unidata/UCAR. *NetCDF Zarr (ncZarr)*. https://www.unidata.ucar.edu/software/netcdf/nczarr/
 - Eaton, B., et al. *CF Metadata Conventions*. http://cfconventions.org/
 - HDF Group. *HDF5*. https://www.hdfgroup.org/solutions/hdf5/
@@ -461,8 +440,7 @@ NEP extends netCDF-4 with:
 - NASA/HEASARC. *CFITSIO*. https://heasarc.gsfc.nasa.gov/fitsio/
 - OGC. *GeoTIFF*. https://www.ogc.org/standards/geotiff
 - OPeNDAP. *OPeNDAP Data Access Protocol*. https://www.opendap.org/
-- lz4. *lz4/lz4*. C. March 25, 2014, released June 8, 2026. https://github.com/lz4/lz4
-- “Bzip2: Home.” Accessed June 8, 2026. https://sourceware.org/bzip2/
+- nep-compress. *NEP Compression Filters (LZ4/BZIP2)*. https://github.com/captainkirk99/nep-compress
 - Gallagher, James, Russ Rew, R. McQueary, D. Heimbigner, and Edward Hartnett. “Merging the Data Models of NetCDF and DAP: Design Choices and Benefits.” *AGU Fall Meeting Abstracts*, January 1, 2008.
 - Hartnett, Edward, Charles Zender, Ward Fisher, et al. “Quantization and Next-Generation Zlib Compression for Fully Backward-Compatible, Faster, and More Effective Data Compression in NetCDF Files.” Paper presented at AGU, New Orleans, LA, December 13, 2021.
 - Hartnett, Edward, and Charlie Zender. “Adding Quantization to the NetCDF C and Fortran Libraries to Enable Lossy Compression.” Paper presented at EGU, May 24, 2022.
