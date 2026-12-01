@@ -1,5 +1,11 @@
 # NEP Project Instructions
 
+## Writing Conventions
+
+Capitalize `nxCDF` as `NxCDF` at the start of a sentence (same convention as `netCDF`/`NetCDF`). Applies everywhere in the codebase: docs, comments, strings. Mid-sentence and code identifiers stay `nxCDF`/`NC_NXCDF`.
+
+The C library is always `netcdf-c` — never `NetCDF-C` or `netCDF-C`. At the start of a sentence, write `The netcdf-c library ...` so the sentence can still begin with a capital letter. (`NetCDF-4` the format is unaffected.)
+
 ## Build Directory Convention
 
 Always use the directory name `build` for local builds. If a `build` directory already exists, delete it before creating a new one. This keeps the workspace clean and ensures the existing `.gitignore` rules hide build artifacts.

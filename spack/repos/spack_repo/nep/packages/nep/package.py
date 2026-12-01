@@ -76,7 +76,7 @@ class Nep(CMakePackage):
     # nxCDF uses the HDF5 2.1 small floating-point and complex types.
     depends_on("hdf5@2.1.1:", when="+nxcdf", type=("build", "link"))
     # Remote references delegate the remote open to nc_open(); any
-    # remote-capable netcdf-c dispatch satisfies them — DAP is the
+    # remote-capable netcdf-c dispatch satisfies them -- DAP is the
     # primary use case, netcdf-c+nczarr also works.
     depends_on("netcdf-c+dap", when="+remoterefs", type=("build", "link"))
     conflicts("+remoterefs", when="~nxcdf", msg="+remoterefs requires +nxcdf")
